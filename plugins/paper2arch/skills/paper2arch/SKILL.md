@@ -21,7 +21,18 @@ argument-hint: <논문 폴더 또는 PDF> [ko|en] [Figure 번호]
 1. **언어**: 인자에 `ko`/`en`이 있으면 그것, 없으면 사용자가 요청에 쓴 언어. 시트의 모든 글(부제·라벨·범례·카드 설명)과 사용자에게 하는 말을 그 언어로 쓴다. 맨 위 제목만 언어와 상관없이 `<모델 이름> Architecture`다. 이 문서와 예시가 한국어라도 영어 시트에 한국어를 섞지 않는다.
    **Figure 번호**: 인자에 숫자가 있으면 그 번호의 Figure를 메인 Figure로 쓴다. 없으면 전체 구조를 보여 주는 Figure를 고른다.
 2. **PDF**: 폴더에 PDF가 하나면 그것을 쓴다. 여러 개면 어느 것인지 묻고, 없으면 PDF를 넣어 달라고 말하고 멈춘다.
-3. **프로그램**: `command -v pdftoppm`(PDF 쪽 읽기)과 Google Chrome(자동 점검)이 있는지 본다. 없으면 무엇이 왜 필요한지 말하고, 동의를 받은 뒤 설치한다(`brew install poppler`). Chrome이 없어도 HTML은 만들 수 있다.
+3. **프로그램**: 아래를 확인하고, 없는 것만 무엇이 왜 필요한지 말한 뒤 동의를 받아 설치한다. 명령은 macOS·Linux·Windows(PowerShell)에서 같다. 경로는 큰따옴표로 감싸고 `/`로 쓴다.
+   - **Python 3.9 이상**: `python3 --version`. 안 되거나 3.9보다 낮으면 `python`, `py -3` 순서로 보고, 되는 이름을 아래 명령의 `python3` 자리에 쓴다(Windows의 `python3`는 Store로 보내는 빈 이름일 수 있다).
+   - **poppler**(PDF 쪽 읽기): `pdftoppm -v`
+   - Chrome · Edge · Chromium 가운데 하나(자동 점검). 스크립트가 알아서 찾는다. 없어도 HTML은 만들 수 있으니 설치를 권하지 않는다.
+
+   | | macOS | Windows | Ubuntu · Debian |
+   |---|---|---|---|
+   | Python | `brew install python` | `winget install --id=Python.Python.3.13 -e --source winget --accept-source-agreements --accept-package-agreements` | `sudo apt install python3` |
+   | poppler | `brew install poppler` | `winget install --id=oschwartz10612.Poppler -e --source winget --accept-source-agreements --accept-package-agreements` | `sudo apt install poppler-utils` |
+
+   - `sudo`나 관리자 암호가 필요한 명령은 사용자에게 직접 실행해 달라고 한다.
+   - Windows에서 설치했으면 Claude Code를 닫았다가 다시 열고 같은 명령을 다시 입력하라고 말하고 멈춘다. 켜져 있던 Claude Code는 새 프로그램을 찾지 못한다.
 4. 같은 이름의 시트가 이미 있으면 덮어쓰지 않는다. 고칠지 새로 만들지 묻는다.
 
 ## 1. 재료 모으기 (그리기 전에 전부)
@@ -55,12 +66,12 @@ argument-hint: <논문 폴더 또는 PDF> [ko|en] [Figure 번호]
 
 ## 3. 빌드 · 검증 (통과 기준: 아래 명령이 `result OK` + 스크린샷 육안 확인)
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" <논문 폴더>/figures/arch-sheet.fig.js --check --shot <임시 폴더>/arch.png
+python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" "<논문 폴더>/figures/arch-sheet.fig.js" --check --shot "<임시 폴더>/arch.png"
 ```
 - 자동 점검: 제목 형식, KaTeX 오류 0, 모든 식 카드에 그림 배지(또는 `where`에 `그림에 없음` / `Not in the figure`), 카드 없는 배지 0, 그림 밖으로 나간 것 0, 내장되지 않은 이미지 0, 영어 시트에 한글 0.
-- 스크린샷을 Read로 열어 겹침·잘림·선이 글자를 지나가는지 본다(작아서 안 보이면 `sips --cropToHeightWidth`로 잘라 확대). 고치고 다시 빌드.
+- 스크린샷을 Read로 열어 겹침·잘림·선이 글자를 지나가는지 본다(작아서 안 보이면 `build.py --zoom <x,y,너비,높이> "<임시 폴더>/arch.png"`로 그 부분만 잘라서 본다). 고치고 다시 빌드.
 - visual-grammar.md 14절 점검표를 본다. 식·수치·쪽 번호는 PDF 해당 쪽을 다시 보고 대조한다. 자동 점검은 내용이 논문과 맞는지 보지 못한다.
-- `result UNCHECKED`는 Chrome이나 인터넷(KaTeX CDN)이 없거나 Chrome이 멈춰서 점검하지 못한 것이다. 이유는 바로 윗줄에 나온다. 통과로 보지 말고, 고칠 수 없으면 사용자에게 브라우저로 열어 맨 아래 점검 줄을 봐 달라고 말한다.
+- `result UNCHECKED`는 브라우저나 인터넷(KaTeX CDN)이 없거나 브라우저가 멈춰서 점검하지 못한 것이다. 이유는 바로 윗줄에 나온다. 통과로 보지 말고, 고칠 수 없으면 사용자에게 브라우저로 열어 맨 아래 점검 줄을 봐 달라고 말한다.
 - `the drawing code stopped with an error`는 fig.js의 문법·실행 오류다. 아래에 나온 오류 문구를 보고 고친다.
 
 ## 4. 마무리

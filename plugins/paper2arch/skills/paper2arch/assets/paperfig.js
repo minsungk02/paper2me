@@ -49,7 +49,7 @@
   };
   const OUTLINE = { encoder: '#c9875a', decoder: '#5a9a4a', other: '#8a8fb8' };
   const LINE = { dark: '#333', purple: '#5b3fc4', gray: '#8a8a8a', red: '#c0392b', blue: '#2f5fb3' };
-  const FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif';
+  const FONT = '"Pretendard","Apple SD Gothic Neo","PF Sans","Noto Sans KR",sans-serif';
   const SERIF = 'Georgia,"Times New Roman",serif';                           // 논문 Figure의 기호 칸 (T_1, I_1·T_2)
   const MONO = '"SF Mono",Menlo,Consolas,"Courier New",monospace';           // 문자열 입력 (캡션, class 이름)
 

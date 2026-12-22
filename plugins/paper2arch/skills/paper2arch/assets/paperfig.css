@@ -8,10 +8,15 @@
   --where: #5b3fc4;
   --badge: #1f1f1f;
 }
+/* Windows(맑은 고딕)와 Linux(Noto Sans)의 한글은 macOS 글꼴보다 약 6% 넓어 글이 상자를 넘는다. 크기를 줄여 폭을 맞춘다 */
+@font-face { font-family: "PF Sans"; font-weight: 100 500; size-adjust: 94%;
+  src: local("Malgun Gothic"), local("MalgunGothic"), local("Noto Sans CJK KR"), local("Noto Sans CJK KR Regular"), local("NotoSansCJKkr-Regular"); }
+@font-face { font-family: "PF Sans"; font-weight: 600 900; size-adjust: 94%;
+  src: local("Malgun Gothic Bold"), local("MalgunGothicBold"), local("Noto Sans CJK KR Bold"), local("NotoSansCJKkr-Bold"); }
 * { box-sizing: border-box; }
 body {
   margin: 0; background: #fff; color: var(--ink);
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Segoe UI", sans-serif;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "PF Sans", "Noto Sans KR", "Segoe UI", sans-serif;
 }
 .page { padding: 20px 20px 40px; }
 .page > header h1 { font-size: 19px; margin: 0 0 4px; font-weight: 700; }

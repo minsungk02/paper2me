@@ -141,9 +141,9 @@ attention 규칙 4줄(Self/Cross/Add&Norm/FFN) + 입력 규칙 → 논문 기호
   다른 곳에서 사진을 가져오거나 만들어 내지 않는다. 글만 다루는 모델이면 이미지 자리를 만들지 않는다.
 - fig.js 기준 **상대 경로를 따옴표 문자열로** 쓰면(`'img/train-1.jpg'`, `<img src="img/fig2-full.jpg" style="width:480px">`) 빌드가 data URI로 내장한다. HTML 하나만 옮겨도 그림이 남는다.
   백틱 문자열은 내장되지 않는다. `<img>`는 폭을 꼭 적는다.
-- 꺼내기: `pdfimages -list -f <쪽> -l <쪽> <PDF>`로 목록을 보고(`smask` 줄은 투명도라 버린다) `pdfimages -f <쪽> -l <쪽> -png <PDF> <임시 폴더>/img`로 꺼낸 뒤, Read로 열어 어느 사진인지 확인하고 고른다. PDF 원본은 고치지 않는다.
-  Figure 전체가 이미지 하나이거나 조각나 있으면 `pdftoppm -r 200 -f <쪽> -l <쪽> -x <왼쪽> -y <위> -W <폭> -H <높이> -png <PDF> <임시 폴더>/crop`으로 그 자리만 잘라 낸다.
-- 두기: 먼저 `mkdir -p <논문 폴더>/figures/img`(폴더가 없으면 `sips`가 `img`라는 파일을 만든다). 그다음 `sips -s format jpeg <원본> --out <논문 폴더>/figures/img/<이름>.jpg`. 긴 변이 600px보다 크면 `-Z 600`을 붙여 줄인다. 큰 이미지를 그대로 넣으면 HTML이 수십 MB가 될 수 있고, 작은 이미지에 `-Z 600`을 쓰면 오히려 커지고 흐려진다.
+- 꺼내기: `pdfimages -list -f <쪽> -l <쪽> <PDF>`로 목록을 보고(`smask` 줄은 투명도라 버린다) `pdfimages -png -j -f <쪽> -l <쪽> "<PDF>" "<임시 폴더>/img"`로 꺼낸 뒤, Read로 열어 어느 사진인지 확인하고 고른다. PDF 원본은 고치지 않는다.
+  Figure 전체가 이미지 하나이거나 조각나 있거나 꺼낸 사진의 긴 변이 1000px보다 크면 `pdftoppm -r 200 -f <쪽> -l <쪽> -x <왼쪽> -y <위> -W <폭> -H <높이> -jpeg -singlefile "<PDF>" "<임시 폴더>/crop"`으로 그 자리만 잘라 낸다(좌표는 그 해상도의 픽셀). 큰 이미지를 그대로 넣으면 HTML이 수십 MB가 될 수 있다. `-r`을 낮추면 작아진다.
+- 두기: `<논문 폴더>/figures/img/` 폴더를 먼저 만들고, 고른 파일을 뜻이 있는 이름으로 복사한다(`train-1.jpg`).
 - 칸의 가로세로 비율을 사진에 맞춘다. 다르면 가운데만 남고 잘린다. 사진 위 검출 상자가 원본 Figure에서 따로 그려진 것이면 `F.mk('rect', …, F.G.top)`로 다시 그린다.
 
 ## 14. 읽히는 그림 점검표 (빌드 뒤 스크린샷을 보며)

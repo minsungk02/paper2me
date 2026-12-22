@@ -15,12 +15,24 @@ argument-hint: <논문 폴더 또는 PDF> [번역할 절 범위, 예: 3 또는 3
 ## 1. 준비
 1. **PDF**: 폴더에 PDF가 하나면 그것을 쓴다. 여러 개면 어느 것인지 묻고, 없으면 PDF를 넣어 달라고 말하고 멈춘다.
    논문마다 폴더를 따로 쓴다. PDF가 다운로드 폴더나 논문 관리 프로그램의 보관 폴더처럼 여러 파일이 섞인 곳에 있으면, 현재 폴더 아래에 논문 폴더를 만들어 PDF를 **복사**하고 그 폴더에서 한다.
-2. **프로그램**: 아래를 확인하고, 없으면 무엇이 왜 필요한지 말한 뒤 동의를 받아 설치한다.
-   - MinerU(본문·수식·그림 추출): `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" --check`. 없으면 설치 방법이 나온다. 모델까지 합쳐 몇 GB를 내려받으므로 반드시 먼저 묻는다.
-   - `command -v pdftoppm`(PDF 쪽 읽기, `brew install poppler`)
-   - Google Chrome(수식 렌더링 점검). 없어도 HTML은 만들 수 있다.
-3. **추출**: `extracted/paper.md`가 없으면 `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" <논문 폴더>` (보통 1분 안쪽, 첫 실행은 모델을 내려받아 오래 걸리므로 백그라운드로).
-4. **분량**: `python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" <논문 폴더> --plan` → 절별 줄 범위와 문단·식·그림·표 수, 그림·표·식이 있는 쪽과 이미지 파일. 이 표가 번역 순서이자 분량 기준이다.
+2. **프로그램**: 아래를 확인하고, 없는 것만 무엇이 왜 필요한지 말한 뒤 동의를 받아 설치한다. 명령은 macOS·Linux·Windows(PowerShell)에서 같다. 경로는 큰따옴표로 감싸고 `/`로 쓴다.
+   - **Python 3.9 이상**: `python3 --version`. 안 되거나 3.9보다 낮으면 `python`, `py -3` 순서로 보고, 되는 이름을 아래 명령의 `python3` 자리에 쓴다(Windows의 `python3`는 Store로 보내는 빈 이름일 수 있다).
+   - **poppler**(PDF 쪽 읽기): `pdftoppm -v`
+   - **MinerU**(본문·수식·그림 추출): `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" --check`. 없으면 설치 방법이 나온다. 모델까지 합쳐 몇 GB를 내려받으므로 반드시 먼저 묻는다. Intel Mac과 Windows ARM에는 설치되지 않으니, 그런 컴퓨터면 그렇다고 말하고 멈춘다.
+   - Chrome · Edge · Chromium 가운데 하나(수식 렌더링 점검). 스크립트가 알아서 찾는다. 없어도 HTML은 만들 수 있으니 설치를 권하지 않는다.
+
+   | | macOS | Windows | Ubuntu · Debian |
+   |---|---|---|---|
+   | Python | `brew install python` | `winget install --id=Python.Python.3.13 -e --source winget --accept-source-agreements --accept-package-agreements` | `sudo apt install python3` |
+   | poppler | `brew install poppler` | `winget install --id=oschwartz10612.Poppler -e --source winget --accept-source-agreements --accept-package-agreements` | `sudo apt install poppler-utils` |
+   | uv (MinerU 설치용) | `brew install uv` | `winget install --id=astral-sh.uv -e --source winget --accept-source-agreements --accept-package-agreements` | 아래 줄 |
+
+   - Linux의 uv: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+   - `sudo`나 관리자 암호가 필요한 명령은 사용자에게 직접 실행해 달라고 한다.
+   - Windows에서 설치했으면 Claude Code를 닫았다가 다시 열고 같은 명령을 다시 입력하라고 말하고 멈춘다. 켜져 있던 Claude Code는 새 프로그램을 찾지 못한다.
+3. **추출**: `extracted/paper.md`가 없으면 `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" "<논문 폴더>"`를 **백그라운드로** 돌린다(보통 1분 안쪽이지만 첫 실행은 모델을 내려받고, GPU가 없으면 몇 분이 걸린다).
+   Windows·Linux에서 외장 GPU가 없고 CPU 논리 코어가 12개 미만이면 `--tier basic`을 붙인다.
+4. **분량**: `python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" "<논문 폴더>" --plan` → 절별 줄 범위와 문단·식·그림·표 수, 그림·표·식이 있는 쪽과 이미지 파일. 이 표가 번역 순서이자 분량 기준이다.
 5. `translation.md`가 이미 있으면 덮어쓰지 않는다. 맨 위 용어표와 마지막 절을 읽고 **이어서** 번역한다.
 
 ## 2. 번역 전에 정할 것
@@ -29,8 +41,8 @@ argument-hint: <논문 폴더 또는 PDF> [번역할 절 범위, 예: 3 또는 3
   - 한국어로 옮기는 것: 일반 학술어 (evaluation → 평가, trajectory → 궤적. supervision처럼 애매하면 영어 유지).
   - 옮긴 용어가 낯설면 처음 한 번만 `한국어(English)`로 병기한다. 폴더에 사용자의 노트나 용어집이 있으면 거기서 쓰는 옮김을 따른다.
 - **그림 파일**: `extracted/images/`의 이미지를 Read로 직접 보고 어느 Figure인지 확인한다(추출기가 한 Figure를 여러 장으로 나누거나 일부를 빠뜨린다).
-  조각났거나 빠졌거나 가장자리가 잘렸으면 `mkdir -p <논문 폴더>/figures/img` 뒤에 PDF 해당 쪽을 `pdftoppm -r 170 -f <쪽> -l <쪽> -png <PDF> <임시 경로>`로 뽑고
-  `sips -c <높이> <너비> --cropOffset <위> <왼쪽> <쪽 이미지> --out <논문 폴더>/figures/img/fig<N>-full.png`로 잘라 쓴다. 자른 그림은 Read로 확인한다.
+  조각났거나 빠졌거나 가장자리가 잘렸으면 PDF에서 다시 자른다. `<논문 폴더>/figures/img/` 폴더를 만들고, `pdftoppm -r 170 -f <쪽> -l <쪽> -png -singlefile "<PDF>" "<임시 폴더>/page"`로 쪽 전체를 뽑아 Read로 위치를 본 뒤
+  `-x <왼쪽> -y <위> -W <너비> -H <높이>`(같은 해상도의 픽셀)를 더해 `"<논문 폴더>/figures/img/fig<N>-full"`로 저장한다(`.png`는 저절로 붙는다). 자른 그림은 Read로 확인한다.
 
 ## 3. 번역 규칙
 - **통번역**: 문장 단위로 옮긴다. 문장을 합치거나 줄이지 않고, 원문에 없는 설명·평가를 넣지 않는다.
@@ -100,21 +112,21 @@ $$
   한글 조사가 바로 붙는 기울임은 `*…*`가 먹지 않으니 `<i>평가</i>하는`처럼 쓴다. 역주 번호는 본문에 나오는 순서대로 매긴다.
 
 ## 5. 진행 방법
-- 절 단위로 한다: `--plan`의 줄 범위만큼 `extracted/paper.md`를 Read → 그 절의 PDF 쪽을 Read(수식·표·그림 대조) → 번역 → `translation.md`에 **덧붙인다**. 논문 전체를 한 번에 써 내려가지 않는다.
-- 3~4절마다 `translate.py <논문 폴더> --check`를 돌려 지금까지 한 절의 누락을 바로 잡는다(남은 절은 "아직 번역하지 않은 절"에 줄 범위와 함께 나온다).
+- 절 단위로 한다: `--plan`의 줄 범위만큼 `extracted/paper.md`를 Read → 그 절의 PDF 쪽을 Read(수식·표·그림 대조) → 번역 → `translation.md`에 **덧붙인다**(Write·Edit 도구로만. 셸의 `>>`나 `Add-Content`는 Windows에서 글자 인코딩이 섞일 수 있다). 논문 전체를 한 번에 써 내려가지 않는다.
+- 3~4절마다 `translate.py "<논문 폴더>" --check`를 돌려 지금까지 한 절의 누락을 바로 잡는다(남은 절은 "아직 번역하지 않은 절"에 줄 범위와 함께 나온다).
 - 채팅에는 번역문을 다시 싣지 않는다. 어디까지 했는지, 역주로 단 불일치, 확인이 필요한 곳만 알린다.
 
 ## 6. 검증 (끝내기 전에 반드시)
-`python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" <논문 폴더> --check`가 `result OK`일 때까지 고친다. 대조는 번역한 절끼리만 한다.
+`python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" "<논문 폴더>" --check`가 `result OK`일 때까지 고친다. 대조는 번역한 절끼리만 한다.
 - `result PARTIAL`: 번역한 절은 이상 없고 "아직 번역하지 않은 절"이 남았다는 뜻. 전체 번역이면 계속한다. 범위 번역이면 남은 목록이 범위 밖과 같은지 보고, 마지막에 `--check --math`로 수식까지 점검한다.
-- `result UNCHECKED`: Chrome이 없거나 실행되지 않거나 인터넷이 안 돼 수식 렌더링을 보지 못했다는 뜻(또는 원문에 절 제목이 없어 대조하지 못했다는 뜻). 사용자에게 그대로 알린다.
+- `result UNCHECKED`: 브라우저가 없거나 실행되지 않거나 인터넷이 안 돼 수식 렌더링을 보지 못했다는 뜻(또는 원문에 절 제목이 없어 대조하지 못했다는 뜻). 사용자에게 그대로 알린다.
 - 제목이 아닌 글(그림 속 글자 등)이 "아직 번역하지 않은 절"에 나오면 `translation.md`의 용어표 아래에 `<!-- 제목 아님: 목록에 나온 줄 그대로 -->`를 한 줄씩 적는다(예: `<!-- 제목 아님: Chart label  (paper.md L17–18) -->`). 그 아래 글은 앞 절에 합쳐 대조한다. 진짜 절에는 쓰지 않는다.
 - **누락·오류**(고친다): 내용이 없는 역주, `\tag`가 없는 식 번호, 캡션 없는 그림·표, 모자란 인용 번호(= 그 인용이 든 문장이 빠짐), 없는 이미지, 글자로 남은 문법(`$`, `![` 등), 칸 수가 안 맞는 파이프 표, KaTeX 오류.
 - **확인 필요**(PDF를 보고 판단, 정상이면 이유를 사용자에게 말한다): 숫자가 모자람(잘못 옮긴 수치일 수 있다), 절 분량 비율이 낮음(문장 누락 의심), 이미지·표·식·코드 블록 개수 차이, 영어로 남은 절, 표나 코드로 옮겨 간 인용 번호.
 
 **`result OK`는 번역이 정확하다는 뜻이 아니다.** 뜻이 맞는지는 점검하지 못한다. 끝내기 전에 주장·부정·비교가 많은 문단(초록, 실험 결론)을 원문과 한 번 더 견준다.
 
-그다음 `python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" <논문 폴더>`로 HTML을 만들어 연다.
+그다음 `python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" "<논문 폴더>"`로 HTML을 만들어 연다. Linux에서는 열지 않고 위치만 알려 주니 그 경로를 사용자에게 말한다.
 
 ## 7. 마무리
 사용자에게 짧게 알린다: 파일 두 개의 위치, 역주로 단 원문의 불일치, `--check`의 "확인 필요" 항목과 판단. 아래 "HTML에 대해"에서 처음 쓰는 사람이 알아야 할 것(필기 도구, 인터넷)도 한 줄로.

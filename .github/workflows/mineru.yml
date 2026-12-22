@@ -16,32 +16,57 @@ jobs:
     timeout-minutes: 60
     env:
       K: plugins/paper2ko/skills/paper2ko/scripts
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: '3.9'
-      - name: install uv (README의 방법)
+      # 준비물은 SKILL.md에 적은 명령 그대로 깐다
+      - name: tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            winget install --id=astral-sh.uv -e --accept-source-agreements --accept-package-agreements --disable-interactivity || pip install uv
-          else
-            curl -LsSf https://astral.sh/uv/install.sh | sh
-          fi
-      - name: install MinerU
+          winget install --id=Python.Python.3.13 -e --source winget --accept-source-agreements --accept-package-agreements
+          winget install --id=oschwartz10612.Poppler -e --source winget --accept-source-agreements --accept-package-agreements
+          winget install --id=astral-sh.uv -e --source winget --accept-source-agreements --accept-package-agreements
+          # 새로 연 창의 PATH
+          $new = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          $new -split ';' | Where-Object { $_ -match 'Python|WinGet|poppler' }
+          $env:Path = $new
+          (Get-Command python).Source; python --version; pdftoppm -v; uv --version
+          "PATH_NEW=$new" >> $env:GITHUB_ENV
+      - name: tools (Ubuntu)
+        if: runner.os == 'Linux'
         run: |
-          export PATH="$HOME/.local/bin:$LOCALAPPDATA/Microsoft/WinGet/Links:$PATH"
-          uv --version && time uv tool install --python 3.12 "mineru==4.1.3"
+          sudo apt-get install -yq poppler-utils
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: extract (Windows, PowerShell)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:Path = $env:PATH_NEW
+          uv tool install --python 3.12 "mineru==4.1.3"
+          if ($LASTEXITCODE) { exit 1 }
+          python "$env:K/extract.py" --check
+          mkdir "$env:RUNNER_TEMP/논문 폴더"
+          curl.exe -sSfL -o "$env:RUNNER_TEMP/논문 폴더/mixtral.pdf" https://arxiv.org/pdf/2401.04088v1
+          python "$env:K/extract.py" "$env:RUNNER_TEMP/논문 폴더" --tier basic
+          if ($LASTEXITCODE) { exit 1 }
+          python "$env:K/translate.py" "$env:RUNNER_TEMP/논문 폴더" --plan
+          pdftoppm -r 170 -f 2 -l 2 -x 100 -y 100 -W 600 -H 500 -png -singlefile "$env:RUNNER_TEMP/논문 폴더/mixtral.pdf" "$env:RUNNER_TEMP/논문 폴더/extracted/crop"
+          "{0:N0} MB models" -f ((Get-ChildItem "$HOME/.mineru" -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+      - name: extract (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          uv tool install --python 3.12 "mineru==4.1.3"
           python $K/extract.py --check
-      - name: extract (basic)
-        run: |
-          mkdir -p "$RUNNER_TEMP/논문 폴더" && curl -sSfL -o "$RUNNER_TEMP/논문 폴더/mixtral.pdf" https://arxiv.org/pdf/2401.04088v1
-          time python $K/extract.py "$RUNNER_TEMP/논문 폴더" --tier basic
+          mkdir "$RUNNER_TEMP/논문 폴더"
+          curl -sSfL -o "$RUNNER_TEMP/논문 폴더/mixtral.pdf" https://arxiv.org/pdf/2401.04088v1
+          python $K/extract.py "$RUNNER_TEMP/논문 폴더" --tier basic
           python $K/translate.py "$RUNNER_TEMP/논문 폴더" --plan
-          du -sh "$HOME/.mineru" || true
+          pdftoppm -r 170 -f 2 -l 2 -x 100 -y 100 -W 600 -H 500 -png -singlefile "$RUNNER_TEMP/논문 폴더/mixtral.pdf" "$RUNNER_TEMP/논문 폴더/extracted/crop"
+          du -sh "$HOME/.mineru" "$HOME/.local/share/uv"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
