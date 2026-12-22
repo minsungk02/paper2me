@@ -1,15 +1,19 @@
 #!/bin/bash
-# 배포 전 자동 검사. 사용: bash tests/smoke.sh   (macOS + Google Chrome, 1분 안쪽)
+# 배포 전 자동 검사. 사용: bash tests/smoke.sh   (macOS · Linux · Windows의 Git Bash, Chrome이나 Edge 필요, 1분 안쪽)
+# SHOTS=<폴더>를 주면 정상 시트의 스크린샷을 그 폴더에 남긴다
 # 1) 플러그인 형식  2) paper2arch 예시·데모 빌드  3) 점검이 잘못된 시트를 잡는지  4) paper2ko 견본 번역과 잘못된 번역  5) 개인 정보·경로  6) LICENSE·링크
 set -u
 cd "$(dirname "$0")/.."
 K=plugins/paper2arch/skills/paper2arch
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+command -v cygpath > /dev/null && T=$(cygpath -m "$T")   # Git Bash의 /tmp를 Windows Python도 읽는 경로로
+PY=python3; [ "$(uname)" = Darwin ] && PY=/usr/bin/python3   # macOS 기본 Python(3.9)에서도 돌아야 한다
+$PY -c '' 2> /dev/null || PY=python
 ok()  { echo "ok    $1"; }
 bad() { echo "FAIL  $1"; touch "$T/failed"; }   # 파일로 남긴다: 동시에 도는 하위 셸의 변수는 여기까지 오지 않는다
 # expect <이름> <기대하는 result 줄> <fig.js>
 expect() {
-  python3 "$K/scripts/build.py" "$3" -o "$T/$1.html" --check --shot "$T/$1.png" > "$T/$1.log" 2>&1
+  $PY "$K/scripts/build.py" "$3" -o "$T/$1.html" --check --shot "$T/$1.png" > "$T/$1.log" 2>&1
   if grep -qx "result $2" "$T/$1.log"; then ok "$1 → $2"; else bad "$1 (expected: result $2)"; sed 's/^/      /' "$T/$1.log"; fi
 }
 
@@ -21,7 +25,7 @@ if command -v claude > /dev/null; then
 else echo "skip  claude CLI가 없어 형식 검사를 건너뜀"; fi
 
 # 3)에 쓸 잘못된 시트: 정상 예시를 한 군데씩 망가뜨린다
-python3 - "$K/examples/toy-dual.fig.js" "$T" <<'P'
+$PY - "$K/examples/toy-dual.fig.js" "$T" <<'P'
 import sys
 s = open(sys.argv[1], encoding='utf-8').read()
 D = "const { mk, G } = F;"
@@ -41,15 +45,17 @@ make('ok-data', D, D + " F.photos({ x: 20, y: 20, size: 40, hrefs: ['data:image/
 make('bad-lang.en', "  lang: 'en',", "")
 P
 
-# 2) 정상 예시와 3) 잘못된 시트를 동시에 빌드
-for f in "$K"/examples/*.fig.js demo/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & done
-for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & done
+# 2) 정상 예시와 3) 잘못된 시트를 코어 수만큼 동시에 빌드 (한꺼번에 다 띄우면 느린 컴퓨터에서 브라우저가 시간을 넘긴다)
+N=${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN)}; i=0; turn() { i=$((i + 1)); [ $((i % N)) = 0 ] && wait; }
+for f in "$K"/examples/*.fig.js demo/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & turn; done
+for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & turn; done
 wait
+[ -n "${SHOTS:-}" ] && mkdir -p "$SHOTS" && for f in "$K"/examples/*.fig.js demo/*.fig.js; do cp "$T/$(basename "$f" .fig.js).png" "$SHOTS/"; done
+$PY "$K/scripts/build.py" --zoom 300,200,500,400 "$T/toy-dual.png" | grep -q "(500×400)" && ok "--zoom" || bad "--zoom"
 
 # 4) paper2ko: 지어낸 짧은 논문(tests/ko-sample)과, 그 번역을 한 군데씩 망가뜨린 것
 KO=plugins/paper2ko/skills/paper2ko/scripts
-PY=/usr/bin/python3; [ -x $PY ] || PY=python3   # macOS 기본 Python(3.9)에서도 돌아야 한다
-python3 - tests/ko-sample "$T/ko" <<'P'
+$PY - tests/ko-sample "$T/ko" <<'P'
 import shutil, sys
 src, out = sys.argv[1:]
 s = open(f'{src}/translation.md', encoding='utf-8').read()
@@ -89,18 +95,17 @@ make('ko-english', '우리는 둘을 한 공간에 놓고 직접 비교한다.',
 make('ko-open-table', table, '<table><tr><td>71.5</td></tr>\n\n')
 open(f'{out}/ko-other-pdf/another.pdf', 'w').close()
 P
-# 수식까지 보는 두 건만 Chrome을 띄운다. 나머지는 Chrome이 없는 사본과 바로 죽는 사본으로 본다
-for c in none dead; do
-  cp -R "$KO/.." "$T/$c"
-  sed "s#^CHROME = .*#CHROME = \"$([ $c = dead ] && echo /usr/bin/false || echo /none)\"#" "$KO/translate.py" > "$T/$c/scripts/translate.py"
-done
-# expect_ko <이름> <출력에 있어야 하는 글> [스크립트 폴더]
+# 수식까지 보는 두 건만 진짜 브라우저를 띄운다. 나머지는 브라우저가 없을 때(none)와 바로 죽을 때(dead)로 본다
+# expect_ko <이름> <출력에 있어야 하는 글> [real | dead]
 expect_ko() {
-  $PY "${3:-$T/none/scripts}/translate.py" "$T/ko/$1" --check > "$T/$1.log" 2>&1
+  local b=/none
+  [ "${3:-}" = real ] && b=${PAPER2ME_BROWSER:-}
+  [ "${3:-}" = dead ] && b=$PY   # 모르는 옵션을 받고 바로 끝난다
+  PAPER2ME_BROWSER=$b $PY "$KO/translate.py" "$T/ko/$1" --check > "$T/$1.log" 2>&1
   if grep -q "$2" "$T/$1.log"; then ok "$1 → $2"; else bad "$1 (expected: $2)"; sed 's/^/      /' "$T/$1.log"; fi
 }
-expect_ko ko-ok "^result OK" "$KO" &
-expect_ko ko-bad-math "KaTeX 오류 1개" "$KO" &
+expect_ko ko-ok "^result OK" real &
+expect_ko ko-bad-math "KaTeX 오류 1개" real &
 expect_ko ko-partial "^result PARTIAL" &
 expect_ko ko-no-tag "없는 원문 식 번호: 1" &
 expect_ko ko-no-caption "없는 원문 그림: 1" &
@@ -125,7 +130,7 @@ expect_ko ko-english "번역하지 않은 영어 글이 남음" &
 expect_ko ko-open-table "표가 닫히지 않아" &
 wait
 expect_ko ko-ok "^result UNCHECKED"
-expect_ko ko-ok "^result UNCHECKED" "$T/dead/scripts"
+expect_ko ko-ok "^result UNCHECKED" dead
 $PY -c "import sys; from pathlib import Path; sys.path.insert(0, '$KO'); import extract; extract.build_index(Path('$T/ko/ko-ok/extracted'))"
 $PY "$KO/translate.py" "$T/ko/ko-ok" --plan > "$T/plan.log" 2>&1 && grep -q "그림 1 .*extracted/images/fig1.png" "$T/plan.log" && ok "ko --plan" || { bad "ko --plan"; cat "$T/plan.log"; }
 
@@ -135,7 +140,7 @@ $PY "$KO/translate.py" "$T/mixtral-src" --no-open > "$T/demo.log" 2>&1
 cmp -s "$T/mixtral-src/translation.html" demo/mixtral.translation.html && ok "demo/mixtral.translation.html" || bad "demo/mixtral.translation.html is stale (CONTRIBUTING.md)"
 
 # 5) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
-if grep -rnE '/Users/[A-Za-z]|/home/[a-z]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero|paper-(read|render|wrap|translate)' -i --exclude-dir=.git --exclude=smoke.sh . > "$T/priv.log"; then
+if grep -rnE '/Users/[A-Za-z]|/home/[a-z]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero|paper-(read|render|wrap|translate)' -i --exclude-dir=.git --exclude-dir=__pycache__ --exclude=smoke.sh . > "$T/priv.log"; then
   bad "personal paths or addresses"; cut -c1-200 "$T/priv.log"
 else ok "no personal paths or addresses"; fi
 

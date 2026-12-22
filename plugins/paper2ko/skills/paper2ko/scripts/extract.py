@@ -27,9 +27,9 @@ import unicodedata
 from pathlib import Path
 
 INSTALL = """MinerU(mineru-kit)가 설치되어 있지 않다. 설치는 한 번만 하면 된다 (사용자 동의 후 진행):
-  brew install uv                                    # uv가 없을 때만
-  uv tool install --python 3.12 "mineru==4.1.3"      # 시험한 버전. PyTorch가 함께 설치된다
-첫 추출 때 모델(2~3GB)을 내려받는다. Apple Silicon Mac과 메모리 16GB 이상을 권한다."""
+  uv가 없을 때만   macOS: brew install uv | Windows: winget install --id=astral-sh.uv -e | Linux: https://docs.astral.sh/uv/ 의 설치 명령
+  uv tool install --python 3.12 "mineru==4.1.3"      # 시험한 버전
+첫 추출 때 모델(1~3GB)을 내려받는다. Intel Mac과 Windows ARM에서는 설치되지 않는다."""
 
 
 # ---------- 경로 ----------
@@ -41,7 +41,7 @@ def show(path):
 def find_mineru():
     """PATH → uv tool → conda 계열 환경 순서로 찾는다."""
     home = Path.home()
-    places = [home / ".local/bin/mineru-kit"]
+    places = [home / ".local/bin/mineru-kit", home / ".local/bin/mineru-kit.exe"]
     for d in ("micromamba", "miniforge3", "miniconda3", "anaconda3", ".conda"):
         places += sorted((home / d / "envs").glob("*/bin/mineru-kit"))
     return shutil.which("mineru-kit") or next((str(p) for p in places if p.exists()), None)
@@ -201,6 +201,8 @@ def build_index(ext):
 
 
 def main():
+    for f in (sys.stdout, sys.stderr):   # Windows의 기본 출력은 한글이나 –를 만나면 멈춘다
+        f.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paper", nargs="?", help="논문 폴더 또는 PDF")
     ap.add_argument("--check", action="store_true")

@@ -1,68 +1,59 @@
 name: check
-# 고치기 전 코드가 Windows와 Linux에서 어떻게 깨지는지 본다 (cross-os 브랜치 전용)
 on:
   push:
-    branches: [cross-os]
+    branches: [main, cross-os]
+  pull_request:
 permissions:
   contents: read
 jobs:
-  before:
+  smoke:
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04]
-        python: ['3.9', '3.14']
+        include:
+          - { name: windows-chrome, os: windows-2025 }
+          - { name: windows-edge, os: windows-2025, browser: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' }
+          - { name: ubuntu, os: ubuntu-24.04 }
+          - { name: macos, os: macos-26 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
-      A: plugins/paper2arch/skills/paper2arch/scripts
-      K: plugins/paper2ko/skills/paper2ko/scripts
-    defaults:
-      run:
-        shell: bash
+      PAPER2ME_BROWSER: ${{ matrix.browser }}
+      SHOTS: shots
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python }}
-      - name: build.py --check
-        continue-on-error: true
-        run: python $A/build.py demo/detr.ko.fig.js -o "$RUNNER_TEMP/a.html" --check
-      - name: translate.py --plan
-        continue-on-error: true
-        run: python $K/translate.py tests/ko-sample --plan | cat
-      - name: translate.py --check
-        continue-on-error: true
-        run: python $K/translate.py tests/ko-sample --check | cat
-      - name: extract.py --check
-        continue-on-error: true
-        run: python $K/extract.py --check | cat
-      - name: demo html
-        continue-on-error: true
-        run: cp -R demo/mixtral-src "$RUNNER_TEMP/m" && PYTHONUTF8=1 python $K/translate.py "$RUNNER_TEMP/m" --no-open && cmp "$RUNNER_TEMP/m/translation.html" demo/mixtral.translation.html && echo same
-      - name: browsers and fonts
-        continue-on-error: true
-        env:
-          PYTHONUTF8: '1'
+          python-version: '3.9'
+      - name: Korean font
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq fonts-noto-cjk
+      - name: smoke test
+        shell: bash
+        run: bash tests/smoke.sh
+      - name: translation page screenshot
+        if: always()
+        shell: bash
         run: |
-          cat > "$RUNNER_TEMP/probe.py" <<'P'
-          import os, shutil, subprocess, sys, time
+          mkdir -p shots
+          python - <<'P'
+          import sys
           from pathlib import Path
-          t = Path(os.environ['RUNNER_TEMP']); page = (t / 'a.html')
-          if sys.platform == 'win32':
-              roots = [os.environ.get(k) for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')]
-              c = [r + e for e in (r'\Google\Chrome\Application\chrome.exe', r'\Microsoft\Edge\Application\msedge.exe') for r in roots if r]
-          else:
-              c = [shutil.which(n) for n in ('google-chrome-stable', 'google-chrome', 'microsoft-edge', 'chromium', 'chromium-browser')]
-          for b in dict.fromkeys(p for p in c if p and os.path.isfile(p)):
-              for shot in (str(t / 'abs.png'), 'rel.png'):
-                  Path(shot).unlink(missing_ok=True); s = time.time()
-                  r = subprocess.run([b, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--enable-logging=stderr', '--virtual-time-budget=9000',
-                                      '--window-size=1160,6000', '--dump-dom', '--screenshot=' + shot, page.resolve().as_uri()], capture_output=True, timeout=60)
-                  n = Path(shot).stat().st_size if Path(shot).exists() else None
-                  print(b, '| shot', shot if shot == 'rel.png' else 'abs', n, '| exit', r.returncode, '| stdout', len(r.stdout), 'data-ok' , b'data-ok="' in r.stdout, '| %.1fs' % (time.time() - s))
-                  print('   stderr:', r.stderr.decode('utf-8', 'replace')[-300:].replace('\n', ' / '))
+          sys.path.insert(0, 'plugins/paper2arch/skills/paper2arch/scripts')
+          import build
+          build.chrome(build.find_browser(), Path('demo/mixtral.translation.html').resolve().as_uri(), 1000, 5000, Path('shots/translation.png').resolve())
           P
-          python "$RUNNER_TEMP/probe.py"
-          command -v python3 && python3 --version; command -v py && py -3 --version; command -v pdftoppm || echo "no pdftoppm"
-          if [ "$RUNNER_OS" = Windows ]; then ls /c/Windows/Fonts | grep -iE "malgun|noto|gulim|arial\.|segoeui\." ; else fc-list :lang=ko family | sort -u; fc-match sans-serif; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots/
+          retention-days: 7
+  manifest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: for d in . plugins/paper2arch plugins/paper2ko; do claude plugin validate --strict "$d"; done

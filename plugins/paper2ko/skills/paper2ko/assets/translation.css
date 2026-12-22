@@ -4,7 +4,7 @@
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
-  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
   font-size: 11pt; line-height: 1.75; word-break: keep-all; overflow-wrap: break-word;
 }
 main { max-width: 800px; margin: 0 auto; padding: 32px 20px 96px; }

@@ -18,6 +18,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -29,7 +30,6 @@ from extract import CAP_NO, build_index, check_same_paper, paper_folder, show  #
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 HEAD = re.compile(r"^(#{1,4})\s+(.+?)\s*#*$")
 IMG_LINE = re.compile(r"^!\[([^\]]*)\]\(<?([^)>]+?)>?\)$")
@@ -402,13 +402,14 @@ def build(folder):
             header.append(f'<p class="{key}">{html.escape(meta[key])}</p>')
     body = page.body(blocks)
     out = folder / "translation.html"
-    out.write_text(PAGE.replace("__TITLE__", html.escape(f"{short} 전체 번역"))
+    text = (PAGE.replace("__TITLE__", html.escape(f"{short} 전체 번역"))
                    .replace("__KATEX__", KATEX)
                    .replace("__CSS__", (ASSETS / "translation.css").read_text(encoding="utf-8").strip())
                    .replace("__HEADER__", "\n".join(header))
                    .replace("__NOTES__", page.notes(notes, meta))
                    .replace("__ANNO__", (ASSETS / "anno.js").read_text(encoding="utf-8").strip())
-                   .replace("__BODY__", body), encoding="utf-8")
+                   .replace("__BODY__", body))
+    out.write_bytes(text.encode("utf-8"))   # write_text는 Windows에서 줄바꿈을 바꾼다
     print(f"[translate] {show(out)} ({out.stat().st_size // 1024} KB, 블록 {len(blocks)}개, 역주 {len(notes)}개)")
     for w in page.warn:
         print(f"[translate] 경고: {w}")
@@ -562,19 +563,34 @@ def deficits(src, dst, limit=20):
     return len(lack), shown + (f" … 외 {len(lack) - limit}종" if len(lack) > limit else "")
 
 
+def find_browser():   # paper2arch의 build.py에도 같은 함수가 있다 (플러그인을 따로 설치하므로)
+    if os.environ.get("PAPER2ME_BROWSER"):   # 정해 줬으면 그것만 쓴다
+        return shutil.which(os.environ["PAPER2ME_BROWSER"])
+    if sys.platform == "darwin":
+        places = [f"/Applications/{a}.app/Contents/MacOS/{a}" for a in ("Google Chrome", "Microsoft Edge")]
+    elif sys.platform == "win32":
+        roots = [os.environ[k] for k in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA") if os.environ.get(k)]
+        places = [rf"{r}\{e}" for e in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe") for r in roots]
+    else:
+        places = [shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "microsoft-edge", "chromium", "chromium-browser")]
+    return next((p for p in places if p and os.path.isfile(p)), None)
+
+
 def katex_check(out):
-    if not os.path.exists(CHROME):
-        return None, "Chrome이 없어 수식 렌더링 점검을 건너뜀 (브라우저로 열어 빨간 글자로 남은 수식이 없는지 확인)"
+    browser = find_browser()
+    if not browser:
+        return None, "Chrome·Edge·Chromium이 없어 수식 렌더링 점검을 건너뜀 (브라우저로 열어 빨간 글자로 남은 수식이 없는지 확인)"
     try:
-        r = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=9000", "--dump-dom",
-                            out.resolve().as_uri()], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([browser, "--headless=new", "--disable-gpu", "--virtual-time-budget=9000", "--dump-dom",
+                            out.resolve().as_uri()], capture_output=True, encoding="utf-8", errors="replace", timeout=60)
     except subprocess.TimeoutExpired:
-        return None, "Chrome이 응답하지 않아 수식 렌더링을 점검하지 못함"
+        return None, "브라우저가 응답하지 않아 수식 렌더링을 점검하지 못함"
     dom = r.stdout
     total_n = len(re.findall(r'class="(?:math|eq)[ "]', dom))
     expected = len(re.findall(r'class="(?:math|eq)" data-tex=', out.read_text(encoding="utf-8")))
-    if total_n != expected:   # Chrome이 바로 죽으면 빈 글이 온다. 0개 중 0개를 정상으로 세지 않는다
-        return None, f"Chrome이 페이지를 열지 못해 수식 렌더링을 점검하지 못함 (수식 {expected}개 중 {total_n}개만 읽음)"
+    if total_n != expected:   # 브라우저가 바로 죽으면 빈 글이 온다. 0개 중 0개를 정상으로 세지 않는다
+        why = "".join(f"\n      {line[:300]}" for line in r.stderr.strip().splitlines()[-3:]) if not dom.strip() else ""
+        return None, f"브라우저가 페이지를 열지 못해 수식 렌더링을 점검하지 못함 (수식 {expected}개 중 {total_n}개만 읽음){why}"
     done = len(re.findall(r'class="(?:math|eq) done"', dom))
     errors = [html.unescape(t) for t in re.findall(r'class="(?:math|eq) katex-error" data-tex="[^"]*" title="([^"]*)"', dom)]
     if total_n and not done:
@@ -714,6 +730,8 @@ def cmd_check(folder, math):
 
 
 def main():
+    for f in (sys.stdout, sys.stderr):   # Windows의 기본 출력은 한글이나 –를 만나면 멈춘다
+        f.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paper", help="논문 폴더 또는 PDF")
     ap.add_argument("--plan", action="store_true")
@@ -728,8 +746,14 @@ def main():
     if a.check:
         sys.exit(cmd_check(folder, a.math))
     out, _ = build(folder)
-    if sys.platform == "darwin" and not a.no_open:
+    if a.no_open:
+        return
+    if sys.platform == "darwin":
         subprocess.run(["open", str(out)])
+    elif sys.platform == "win32":
+        os.startfile(out)
+    else:   # Linux는 화면이 없을 수 있고 여는 명령도 제각각이라 위치만 알린다
+        print(f"[translate] 브라우저로 여세요: {out.resolve()}")
 
 
 if __name__ == "__main__":

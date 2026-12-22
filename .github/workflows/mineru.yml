@@ -1,0 +1,50 @@
+name: mineru
+# paper2ko의 추출을 MinerU 처음 설치부터 끝까지 돌린다. 몇 GB를 내려받으므로 손으로 누르거나 mineru-test 브랜치에 올릴 때만
+on:
+  workflow_dispatch:
+  push:
+    branches: [mineru-test]
+permissions:
+  contents: read
+jobs:
+  extract:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      K: plugins/paper2ko/skills/paper2ko/scripts
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.9'
+      - name: install uv (README의 방법)
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            winget install --id=astral-sh.uv -e --accept-source-agreements --accept-package-agreements --disable-interactivity || pip install uv
+          else
+            curl -LsSf https://astral.sh/uv/install.sh | sh
+          fi
+      - name: install MinerU
+        run: |
+          export PATH="$HOME/.local/bin:$LOCALAPPDATA/Microsoft/WinGet/Links:$PATH"
+          uv --version && time uv tool install --python 3.12 "mineru==4.1.3"
+          python $K/extract.py --check
+      - name: extract (basic)
+        run: |
+          mkdir -p "$RUNNER_TEMP/논문 폴더" && curl -sSfL -o "$RUNNER_TEMP/논문 폴더/mixtral.pdf" https://arxiv.org/pdf/2401.04088v1
+          time python $K/extract.py "$RUNNER_TEMP/논문 폴더" --tier basic
+          python $K/translate.py "$RUNNER_TEMP/논문 폴더" --plan
+          du -sh "$HOME/.mineru" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: extracted-${{ matrix.os }}
+          path: ${{ runner.temp }}/논문 폴더/extracted/
+          retention-days: 7

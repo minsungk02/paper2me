@@ -3,9 +3,11 @@
 
 사용:
   python3 build.py <폴더>/figures/arch-sheet.fig.js                    # → arch-sheet.html
-  python3 build.py <fig.js> --check [--shot /path/out.png]            # + 점검·스크린샷
+  python3 build.py <fig.js> --check [--shot out.png]                  # + 점검·스크린샷
+  python3 build.py --zoom <x,y,너비,높이> <스크린샷.png>               # 스크린샷의 한 부분만 <이름>.zoom.png로
 점검 결과는 그림 아래 점검 줄과 같다: 제목 형식, KaTeX 오류, 배지 없는 식, 카드 없는 배지, 그림 밖으로 나간 것, 내장되지 않은 이미지, 영어 시트에 남은 한글.
-마지막 줄: result OK(0) | FIX NEEDED(1, 시트를 고친다) | UNCHECKED(2, Chrome이나 인터넷이 없어 점검하지 못함).
+마지막 줄: result OK(0) | FIX NEEDED(1, 시트를 고친다) | UNCHECKED(2, 브라우저나 인터넷이 없어 점검하지 못함).
+브라우저는 Chrome, Edge, Chromium 순서로 찾는다. 다른 것을 쓰려면 환경변수 PAPER2ME_BROWSER에 실행 파일 경로를 넣는다.
 """
 from __future__ import annotations
 
@@ -15,13 +17,28 @@ import html
 import mimetypes
 import os
 import re
+import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def find_browser() -> str | None:   # paper2ko의 translate.py에도 같은 함수가 있다 (플러그인을 따로 설치하므로)
+    if os.environ.get("PAPER2ME_BROWSER"):   # 정해 줬으면 그것만 쓴다
+        return shutil.which(os.environ["PAPER2ME_BROWSER"])
+    if sys.platform == "darwin":
+        places = [f"/Applications/{a}.app/Contents/MacOS/{a}" for a in ("Google Chrome", "Microsoft Edge")]
+    elif sys.platform == "win32":
+        roots = [os.environ[k] for k in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA") if os.environ.get(k)]
+        places = [rf"{r}\{e}" for e in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe") for r in roots]
+    else:
+        places = [shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "microsoft-edge", "chromium", "chromium-browser")]
+    return next((p for p in places if p and os.path.isfile(p)), None)
 
 
 def inline_images(js: str, base: Path) -> tuple[str, list[str]]:
@@ -44,31 +61,70 @@ def build(fig: Path, out: Path) -> None:
     page = (tpl.replace("/*__CSS__*/", (SKILL / "assets/paperfig.css").read_text(encoding="utf-8"))
                .replace("/*__LIB__*/", (SKILL / "assets/paperfig.js").read_text(encoding="utf-8"))
                .replace("/*__FIG__*/", js))
-    out.write_text(page, encoding="utf-8")
+    out.write_bytes(page.encode("utf-8"))   # write_text는 Windows에서 줄바꿈을 바꾼다
     print(f"built  {out}")
     for name in missing:
         print(f"image  not found: {name}  (path is relative to {fig.parent})")
 
 
-def chrome(url: str, w: int, h: int, shot: Path) -> subprocess.CompletedProcess:
-    """DOM과 스크린샷을 한 번에 얻는다. Chrome을 띄울 때마다 Dock 아이콘이 깜빡이므로 여러 번 띄우지 않는다."""
-    return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--enable-logging=stderr",
+def crop(src: Path, dst: Path, x: int, y: int, cw: int, ch: int) -> tuple[int, int]:
+    """PNG에서 네모 하나를 잘라 저장한다. 8비트 RGB(A)만 다룬다(브라우저 스크린샷이 그렇다). 반환: 실제로 자른 크기"""
+    b, pos, idat = src.read_bytes(), 8, b""
+    while pos < len(b):
+        n, kind = struct.unpack(">I4s", b[pos:pos + 8])
+        if kind == b"IHDR":
+            w, h, bits, color = struct.unpack(">IIBB", b[pos + 8:pos + 18])
+        elif kind == b"IDAT":
+            idat += b[pos + 8:pos + 8 + n]
+        pos += 12 + n
+    if bits != 8 or color not in (2, 6):
+        sys.exit(f"{src}: only 8-bit RGB(A) PNG screenshots can be cropped")
+    bpp = 3 if color == 2 else 4
+    x, y = min(max(x, 0), w - 1), min(max(y, 0), h - 1)
+    cw, ch, stride = min(cw, w - x), min(ch, h - y), w * bpp + 1
+    raw = zlib.decompress(idat)
+    if x == 0 and y == 0 and cw == w:   # 아래만 버린다. 각 줄은 윗줄만 보고 풀리므로 그대로 써도 된다
+        rows = raw[:ch * stride]
+    else:
+        prev, rows = bytearray(w * bpp), bytearray()
+        for r in range(y + ch):
+            f, row = raw[r * stride], bytearray(raw[r * stride + 1:(r + 1) * stride])
+            for i in range(len(row)) if f else ():   # PNG 필터 풀기: 1 왼쪽, 2 위, 3 평균, 4 Paeth
+                a, u, c = (row[i - bpp], prev[i], prev[i - bpp]) if i >= bpp else (0, prev[i], 0)
+                p = a + u - c
+                paeth = min((abs(p - a), 0, a), (abs(p - u), 1, u), (abs(p - c), 2, c))[2] if f == 4 else 0
+                row[i] = (row[i] + (0, a, u, (a + u) // 2, paeth)[f]) & 255
+            if r >= y:
+                rows += b"\0" + row[x * bpp:(x + cw) * bpp]
+            prev = row
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    dst.write_bytes(b[:8] + chunk(b"IHDR", struct.pack(">IIBBBBB", cw, ch, 8, color, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b""))
+    return cw, ch
+
+
+def chrome(browser: str, url: str, w: int, h: int, shot: Path) -> subprocess.CompletedProcess:
+    """DOM과 스크린샷을 한 번에 얻는다. macOS에서는 띄울 때마다 Dock 아이콘이 깜빡이므로 여러 번 띄우지 않는다."""
+    return subprocess.run([browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--enable-logging=stderr",
                            "--virtual-time-budget=9000", f"--window-size={w},{h}", "--dump-dom", f"--screenshot={shot}", url],
-                          capture_output=True, text=True, timeout=50)
+                          capture_output=True, encoding="utf-8", errors="replace", timeout=50)
 
 
-def check(fig: Path, out: Path, shot: Path | None) -> str:
+def check(browser: str, fig: Path, out: Path, shot: Path | None) -> str:
     """점검 줄을 읽고 스크린샷을 찍는다. 반환: OK | FIX NEEDED | UNCHECKED"""
     url = out.resolve().as_uri()
-    shot = shot or Path(tempfile.gettempdir()) / "paper2arch" / (out.stem + ".png")
+    shot = Path(os.path.abspath(shot or Path(tempfile.gettempdir()) / "paper2arch" / (out.stem + ".png")))   # Windows Chrome은 상대 경로를 제 폴더에서 찾는다
     shot.parent.mkdir(parents=True, exist_ok=True)
     m = re.search(r"\bW:\s*(\d+)", fig.read_text(encoding="utf-8"))
     win_w, win_h = (int(m.group(1)) if m else 1100) + 60, 6000   # 넉넉히 찍고 아래 빈 곳을 자른다
     for _ in range(3):   # 보통 한 번. 폭을 잘못 짐작했거나 아주 긴 시트면 맞는 크기로 다시 찍는다
         shot.unlink(missing_ok=True)   # 전에 찍은 그림을 새 그림으로 착각하지 않게
-        r = chrome(url, win_w, win_h, shot)
+        r = chrome(browser, url, win_w, win_h, shot)
         if not r.stdout.strip():
-            print(f"check  FAIL: Chrome printed nothing (exit {r.returncode})")
+            print(f"check  FAIL: the browser printed nothing (exit {r.returncode})  {browser}")
+            print(*("       " + line[:300] for line in r.stderr.strip().splitlines()[-3:]), sep="\n")
             return "UNCHECKED"
         m = re.search(r'<div class="status[^"]*" id="pf-status"([^>]*data-ok=[^>]*)>(.*?)</div>', r.stdout, re.S)
         if not m:   # 라이브러리 소스에도 pf-status 글자가 있어 data-ok까지 본다
@@ -90,33 +146,42 @@ def check(fig: Path, out: Path, shot: Path | None) -> str:
         print("lang   FAIL: the file name ends with .en.fig.js but render() has no lang: 'en'")
         ok = False
     if shot.is_file():
-        subprocess.run(["sips", "-c", str(h), str(w), "--cropOffset", "1", "0", str(shot)], capture_output=True)
-    if not shot.is_file():
-        print(f"shot   FAIL: Chrome did not write {shot} (use a .png path in a writable folder)")
+        w, h = crop(shot, shot, 0, 0, w, h)
+    else:
+        print(f"shot   FAIL: the browser did not write {shot} (use a .png path in a writable folder)")
         return "UNCHECKED"
     print(f"shot   {shot}  ({w}×{h})  <- open it and look for overlaps and clipping")
     return "OK" if ok else "FIX NEEDED"
 
 
 def main() -> None:
+    for f in (sys.stdout, sys.stderr):   # Windows의 기본 출력은 한글이나 ×를 만나면 멈춘다
+        f.reconfigure(encoding="utf-8", errors="replace", newline="\n")
     ap = argparse.ArgumentParser()
-    ap.add_argument("fig", type=Path, help="<slug>.fig.js")
+    ap.add_argument("fig", type=Path, help="<slug>.fig.js (with --zoom: a screenshot PNG)")
     ap.add_argument("-o", "--out", type=Path, help="output HTML (default: <slug>.html next to fig.js)")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--shot", type=Path)
+    ap.add_argument("--zoom", metavar="X,Y,W,H", help="crop a part of a screenshot")
     a = ap.parse_args()
+    if a.zoom:
+        part = a.fig.with_suffix(".zoom.png")
+        w, h = crop(a.fig, part, *map(int, a.zoom.split(",")))
+        print(f"zoom   {part}  ({w}×{h})")
+        return
     out = a.out or a.fig.with_name(a.fig.name.removesuffix(".fig.js") + ".html")
     build(a.fig, out)
     if not a.check:
         return
-    if not os.path.exists(CHROME):
-        print("check  Google Chrome not found: open the HTML in a browser and read the check line at the bottom")
+    browser = find_browser()
+    if not browser:
+        print("check  no Chrome, Edge or Chromium found: open the HTML in a browser and read the check line at the bottom")
         result = "UNCHECKED"
     else:
         try:
-            result = check(a.fig, out, a.shot)
+            result = check(browser, a.fig, out, a.shot)
         except subprocess.TimeoutExpired:
-            print("check  FAIL: Chrome timed out (an endless loop in fig.js, or a stalled network)")
+            print("check  FAIL: the browser timed out (an endless loop in fig.js, or a stalled network)")
             result = "UNCHECKED"
     print("result", result)
     sys.exit({"OK": 0, "FIX NEEDED": 1, "UNCHECKED": 2}[result])
