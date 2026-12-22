@@ -1,0 +1,149 @@
+#!/bin/bash
+# 배포 전 자동 검사. 사용: bash tests/smoke.sh   (macOS + Google Chrome, 1분 안쪽)
+# 1) 플러그인 형식  2) paper2arch 예시·데모 빌드  3) 점검이 잘못된 시트를 잡는지  4) paper2ko 견본 번역과 잘못된 번역  5) 개인 정보·경로  6) LICENSE·링크
+set -u
+cd "$(dirname "$0")/.."
+K=plugins/paper2arch/skills/paper2arch
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+ok()  { echo "ok    $1"; }
+bad() { echo "FAIL  $1"; touch "$T/failed"; }   # 파일로 남긴다: 동시에 도는 하위 셸의 변수는 여기까지 오지 않는다
+# expect <이름> <기대하는 result 줄> <fig.js>
+expect() {
+  python3 "$K/scripts/build.py" "$3" -o "$T/$1.html" --check --shot "$T/$1.png" > "$T/$1.log" 2>&1
+  if grep -qx "result $2" "$T/$1.log"; then ok "$1 → $2"; else bad "$1 (expected: result $2)"; sed 's/^/      /' "$T/$1.log"; fi
+}
+
+# 1) 형식
+if command -v claude > /dev/null; then
+  for d in . plugins/*/; do
+    (L="$T/v$(echo "$d" | tr -d /.).log"; claude plugin validate --strict "$d" > "$L" 2>&1 && ok "validate $d" || { bad "validate $d"; cat "$L"; }) &
+  done
+else echo "skip  claude CLI가 없어 형식 검사를 건너뜀"; fi
+
+# 3)에 쓸 잘못된 시트: 정상 예시를 한 군데씩 망가뜨린다
+python3 - "$K/examples/toy-dual.fig.js" "$T" <<'P'
+import sys
+s = open(sys.argv[1], encoding='utf-8').read()
+D = "const { mk, G } = F;"
+def make(name, a, b):
+    assert s.count(a) >= 1, (name, a)
+    open(f'{sys.argv[2]}/{name}.fig.js', 'w', encoding='utf-8').write(s.replace(a, b, 1))
+make('bad-hangul', "title: 'Search'", "title: '검색'")
+make('bad-title', "title: 'EchoMatch Architecture'", "title: 'EchoMatch architecture (Figure 1)'")
+make('bad-katex', "tex: 'S_{ij}=", "tex: '\\\\frac{S_{ij}=")
+make('bad-badge', "F.badge({ x: 866, y: y1 - 14, n: 5 });", "")
+make('bad-image', D, D + " F.photos({ x: 20, y: 20, size: 40, hrefs: ['none/missing.png'] });")
+make('bad-command', "tex: 'S_{ij}=", "tex: '\\\\nosuch{1} S_{ij}=")
+make('bad-number', "F.badge({ x: 866, y: y1 - 14, n: 5 });", "F.badge({ x: 866, y: y1 - 14, n: '5a' });")
+make('bad-outside', D, D + " F.box({ x: 400, y: 1000, label: 'lost' });")
+make('bad-code', D, D + " F.box({ x: 50, y: 50, tone: 'nosuch' });")
+make('ok-data', D, D + " F.photos({ x: 20, y: 20, size: 40, hrefs: ['data:image/png;base64,AAAANaNAAAA'] });")
+make('bad-lang.en', "  lang: 'en',", "")
+P
+
+# 2) 정상 예시와 3) 잘못된 시트를 동시에 빌드
+for f in "$K"/examples/*.fig.js demo/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & done
+for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & done
+wait
+
+# 4) paper2ko: 지어낸 짧은 논문(tests/ko-sample)과, 그 번역을 한 군데씩 망가뜨린 것
+KO=plugins/paper2ko/skills/paper2ko/scripts
+PY=/usr/bin/python3; [ -x $PY ] || PY=python3   # macOS 기본 Python(3.9)에서도 돌아야 한다
+python3 - tests/ko-sample "$T/ko" <<'P'
+import shutil, sys
+src, out = sys.argv[1:]
+s = open(f'{src}/translation.md', encoding='utf-8').read()
+paper = open(f'{src}/extracted/paper.md', encoding='utf-8').read()
+def make(name, a='', b='', more='', at='## 2. Method'):   # more: 원문의 at 앞에 더 넣을 글
+    assert a in s and at in paper, (name, a)
+    shutil.copytree(src, f'{out}/{name}')
+    open(f'{out}/{name}/translation.md', 'w', encoding='utf-8').write(s.replace(a, b, 1) if a else s)
+    open(f'{out}/{name}/extracted/paper.md', 'w', encoding='utf-8').write(paper.replace(at, more + at, 1))
+make('ko-ok')
+make('ko-partial', s[s.index('## 2. 방법'):])
+make('ko-no-tag', ' \\tag{1}')
+make('ko-no-caption', '**그림 1.** ')
+make('ko-no-cite', ' [1, 2]', ' [1]')
+make('ko-no-image', 'images/fig1.png', 'images/none.png')
+make('ko-bad-math', '$i$', '$\\nosuch{i}$')
+make('ko-other-pdf')
+intro = s[s.index('클립과 문장이 서로'):s.index('## 2. 방법')]
+make('ko-empty-section', intro, '\n')                                          # 제목만 있고 비어 있는 절
+make('ko-code-block', more='```python\n# not a heading\nx = y[0]\n```\n\nFigure 2. After the code.\n\n')
+make('ko-after-refs', more='![](images/fig1.png)\n\nFigure 3. An appendix figure without a heading.\n\n', at='[1] A made-up')
+make('ko-same-titles', '## 2. 방법', '## A. 자료 (Data)\n\n자료를 모은다.\n\n## 2. 방법', more='## A. Data\n\nWe collect.\n\n## A. Data\n\nWe collect more.\n\n')
+make('ko-not-heading', '## 초록', '<!-- 제목 아님: Chart label -->\n\n## 초록', more='## Chart label\n\n')
+make('ko-glued-math', '온도를 0.07로', '온도를 0.07$\\pm$0.01로')
+make('ko-bad-table', '| EchoMatch | 71.5 |', '| EchoMatch | 71.5 | 3 |')
+make('ko-no-title', s[:s.index('<!-- 용어표')], '')
+body = s[s.index('클립 $i$와'):s.index('[^1]:')]
+table = s[s.index('| 방법 | 점수 |'):s.index('[^1]:')]
+make('ko-notes-only', body, '\n')                                                 # 본문은 없고 역주만 남은 마지막 절
+make('ko-commented', intro, '<!--\n' + intro + '-->\n\n')                        # 주석 속에만 있는 본문
+make('ko-no-table', table)
+make('ko-table-cite', '3.2점 높다 [1]', '3.2점 높다', more='')                        # 본문에서 빠진 인용이 표에 늘어남
+f = f'{out}/ko-table-cite/translation.md'; t = open(f, encoding='utf-8').read(); open(f, 'w', encoding='utf-8').write(t.replace('| Baseline |', '| Baseline [1] |'))
+make('ko-long-title', more='## Overview of the whole EchoMatch training and inference pipeline (left to right)\n\n')
+make('ko-not-heading-line', '## 초록', '<!-- 제목 아님: Chart label  (paper.md L17–18) -->\n\n## 초록', more='## Chart label\n\n')
+make('ko-english', '우리는 둘을 한 공간에 놓고 직접 비교한다.', 'We place both in one space and compare them directly. ' * 8)
+make('ko-open-table', table, '<table><tr><td>71.5</td></tr>\n\n')
+open(f'{out}/ko-other-pdf/another.pdf', 'w').close()
+P
+# 수식까지 보는 두 건만 Chrome을 띄운다. 나머지는 Chrome이 없는 사본과 바로 죽는 사본으로 본다
+for c in none dead; do
+  cp -R "$KO/.." "$T/$c"
+  sed "s#^CHROME = .*#CHROME = \"$([ $c = dead ] && echo /usr/bin/false || echo /none)\"#" "$KO/translate.py" > "$T/$c/scripts/translate.py"
+done
+# expect_ko <이름> <출력에 있어야 하는 글> [스크립트 폴더]
+expect_ko() {
+  $PY "${3:-$T/none/scripts}/translate.py" "$T/ko/$1" --check > "$T/$1.log" 2>&1
+  if grep -q "$2" "$T/$1.log"; then ok "$1 → $2"; else bad "$1 (expected: $2)"; sed 's/^/      /' "$T/$1.log"; fi
+}
+expect_ko ko-ok "^result OK" "$KO" &
+expect_ko ko-bad-math "KaTeX 오류 1개" "$KO" &
+expect_ko ko-partial "^result PARTIAL" &
+expect_ko ko-no-tag "없는 원문 식 번호: 1" &
+expect_ko ko-no-caption "없는 원문 그림: 1" &
+expect_ko ko-no-cite "모자란 인용 번호 1종" &
+expect_ko ko-no-image "이미지 없음: " &
+expect_ko ko-empty-section "^result PARTIAL" &
+expect_ko ko-code-block "없는 원문 그림: 2" &
+expect_ko ko-after-refs "없는 원문 그림: 3" &
+expect_ko ko-same-titles "  - A. Data " &
+expect_ko ko-not-heading "아직 번역하지 않은 절: 0건" &
+expect_ko ko-glued-math "글자로 남음: " &
+expect_ko ko-bad-table "표의 칸 수가 머리글과 다름" &
+expect_ko ko-no-title "제목이 비어 있음" &
+expect_ko ko-other-pdf "논문마다 폴더를 따로" &
+expect_ko ko-notes-only "^result PARTIAL" &
+expect_ko ko-commented "^result PARTIAL" &
+expect_ko ko-no-table "표 수: 원문 1 / 번역 0" &
+expect_ko ko-table-cite "인용 번호 1종 (표·코드 블록" &
+expect_ko ko-long-title "pipeline (left to right)  (paper.md L17" &
+expect_ko ko-not-heading-line "아직 번역하지 않은 절: 0건" &
+expect_ko ko-english "번역하지 않은 영어 글이 남음" &
+expect_ko ko-open-table "표가 닫히지 않아" &
+wait
+expect_ko ko-ok "^result UNCHECKED"
+expect_ko ko-ok "^result UNCHECKED" "$T/dead/scripts"
+$PY -c "import sys; from pathlib import Path; sys.path.insert(0, '$KO'); import extract; extract.build_index(Path('$T/ko/ko-ok/extracted'))"
+$PY "$KO/translate.py" "$T/ko/ko-ok" --plan > "$T/plan.log" 2>&1 && grep -q "그림 1 .*extracted/images/fig1.png" "$T/plan.log" && ok "ko --plan" || { bad "ko --plan"; cat "$T/plan.log"; }
+
+# 번역 예시가 지금의 원본·스크립트로 만든 것과 같은지
+cp -R demo/mixtral-src "$T/mixtral-src"
+$PY "$KO/translate.py" "$T/mixtral-src" --no-open > "$T/demo.log" 2>&1
+cmp -s "$T/mixtral-src/translation.html" demo/mixtral.translation.html && ok "demo/mixtral.translation.html" || bad "demo/mixtral.translation.html is stale (CONTRIBUTING.md)"
+
+# 5) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
+if grep -rnE '/Users/[A-Za-z]|/home/[a-z]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero|paper-(read|render|wrap|translate)' -i --exclude-dir=.git --exclude=smoke.sh . > "$T/priv.log"; then
+  bad "personal paths or addresses"; cut -c1-200 "$T/priv.log"
+else ok "no personal paths or addresses"; fi
+
+# 6) 플러그인 안의 LICENSE 사본과 README 링크
+for d in plugins/*/; do cmp -s LICENSE "${d}LICENSE" && ok "LICENSE copy $d" || bad "${d}LICENSE differs from LICENSE"; done
+for f in README.md plugins/*/README*.md; do
+  for l in $(grep -oE '\]\([^)#]+|(src|href)="[^"#]+' "$f" | sed -E 's/^(\]\(|src="|href=")//' | grep -v '^http'); do [ -e "$(dirname "$f")/$l" ] || bad "$f: broken link $l"; done
+done
+
+[ -e "$T/failed" ] && { echo "result FAIL"; exit 1; }
+echo "result OK"

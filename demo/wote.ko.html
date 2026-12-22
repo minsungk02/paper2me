@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>paper2arch</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+/* paper2arch 공용 스타일. 색 이름은 reference/visual-grammar.md의 tone 표와 같다. */
+:root {
+  --ink: #222; --muted: #777; --faint: #999;
+  --shape: #2f5fb3;          /* 논문 근거 shape (파랑 굵게) */
+  --est: #8a8a8a;            /* 추정 shape (회색 기울임) */
+  --sym: #5b3fc4;            /* 논문 기호 chip */
+  --sym-line: #9d89e0;
+  --where: #5b3fc4;
+  --badge: #1f1f1f;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #fff; color: var(--ink);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+}
+.page { padding: 20px 20px 40px; }
+.page > header h1 { font-size: 19px; margin: 0 0 4px; font-weight: 700; }
+.page > header p { font-size: 11px; color: var(--muted); margin: 0 0 14px; }
+.scroll { overflow-x: auto; }
+.stage { position: relative; margin: 0 auto; }
+.stage svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.stage .ov { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.ov > * { position: absolute; pointer-events: auto; }
+.ov .c { transform: translate(-50%, -50%); }
+.ov .l { transform: translate(0, -50%); }
+.ov .r { transform: translate(-100%, -50%); }
+
+/* 논문 기호 chip: 보라 테두리 + KaTeX */
+.chip {
+  display: inline-block; white-space: nowrap; line-height: 1;
+  border: 1.2px solid var(--sym-line); border-radius: 5px; background: #fff;
+  padding: 2px 4px; color: var(--sym); font-size: 11px;
+}
+.chip .katex { font-size: 1.05em; }
+.tx { white-space: nowrap; font-size: 11px; line-height: 1.25; }
+
+/* 점선 메모 상자 (loss, 추론 등) */
+.note {
+  border: 1.4px dashed #8a8fb8; border-radius: 9px; background: rgba(255,255,255,.75);
+  padding: 6px 9px; font-size: 10.5px; line-height: 1.45; color: #333;
+}
+.note.purple { border-color: var(--sym-line); color: #3d2a99; }
+.note .ttl { font-weight: 700; }
+.note .katex { font-size: 1.02em; color: var(--sym); }
+.plain { font-size: 10px; line-height: 1.5; color: var(--muted); }
+.plain b { color: var(--ink); }
+
+.bdg {
+  display: inline-block; background: var(--badge); color: #fff; border-radius: 6px;
+  font-size: 10px; font-weight: 700; padding: 2px 5px; line-height: 1.2; margin-right: 3px;
+}
+
+/* 범례 */
+.legend { font-size: 10.5px; line-height: 1.35; color: #333; }
+.legend h4 { font-size: 11.5px; margin: 12px 0 6px; }
+.legend .pills div { margin: 4px 0; }
+.pill { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 10px; margin-right: 6px; border: 1.2px solid; }
+.pill.frozen { background: #d8ecfb; border-color: #5aa0d8; color: #2d6fa8; }
+.pill.tunable { background: #fde0d2; border-color: #e07a50; color: #c0552a; }
+.legend .grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 3px; }
+.legend .grid2 b { color: var(--shape); }
+.legend .est { color: var(--est); font-style: italic; }
+.legend .sw { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; border: 1px solid #c97a45; background: #f0a070; }
+.legend .notes { color: var(--muted); margin-top: 8px; }
+.legend .notes div { margin: 2px 0; }
+.legend .chips { display: grid; grid-template-columns: auto 1fr auto 1fr; column-gap: 6px; row-gap: 5px; align-items: center; }
+.legend .chips .chip { justify-self: start; }
+
+/* 수식 카드 */
+.eqs h2 { font-size: 15px; margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 1.5px solid #333; }
+.eqgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 760px) { .eqgrid { grid-template-columns: 1fr; } }
+.card { border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px 9px; min-width: 0; }
+.card .hd { font-size: 12px; font-weight: 700; }
+.card .math { overflow-x: auto; padding: 4px 0; font-size: 13px; }
+.card .where { font-size: 10.5px; font-weight: 700; color: var(--where); margin-top: 2px; }
+.card .desc { font-size: 10.5px; color: #555; margin-top: 3px; }
+.card .src { font-size: 9.5px; color: var(--faint); float: right; font-weight: 400; }
+.status { margin-top: 18px; font-size: 10px; color: var(--faint); }
+.status.bad { color: #c0392b; font-weight: 700; }
+
+/* 확대 표식 (문장 안): F.mark와 같은 주황 원 */
+.mk {
+  display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 9px;
+  background: #e8842c; color: #fff; font-weight: 700; font-size: 10.5px; text-align: center;
+}
+/* 한 줄 범례 (F.legendRow) */
+.lgrow {
+  display: flex; flex-wrap: wrap; column-gap: 15px; align-items: center;
+  white-space: normal; font-size: 10px; line-height: 2; color: #444;
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* paper2arch 그리기 라이브러리.
+ * 논문별 그림 파일(<slug>.fig.js)은 PaperFig.render({...})만 호출한다.
+ * 부품 목록·좌표 규칙은 ../reference/visual-grammar.md. 여기 색을 바꾸면 모든 논문 그림이 같이 바뀐다. */
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  // 라이브러리가 직접 쓰는 문구. render({ lang: 'ko' | 'en' })로 고른다 (기본 ko).
+  const MSG = {
+    ko: {
+      frozen: 'gradient 차단', tunable: '학습됨', tensor: '텐서 기호', symbols: '논문 기호 ↔ 그림',
+      eqTitle: '논문의 모든 식 — 그림 속 검정 번호 배지와 대응', where: '그림 위치',
+      check: (cards, badges, kerr) => `자동 점검 — 식 카드 ${cards}개 · 그림 배지 ${badges} · KaTeX 오류 ${kerr}`,
+      title: '제목은 "<모델 이름> Architecture"로', missing: '배지 없는 식', orphan: '카드 없는 배지', overflow: '그림 밖으로 나감', images: '내장되지 않은 이미지', hangul: '영어 시트에 남은 한글',
+    },
+    en: {
+      frozen: 'no gradient', tunable: 'trained', tensor: 'Tensor symbols', symbols: 'Paper symbols ↔ figure',
+      eqTitle: 'Every equation in the paper, matched to the black badges in the figure', where: 'Where',
+      check: (cards, badges, kerr) => `Auto-check — ${cards} equation cards · badges ${badges} · KaTeX errors ${kerr}`,
+      title: 'the title must read "<model name> Architecture"', missing: 'equations without a badge', orphan: 'badges without a card', overflow: 'outside the figure', images: 'images not embedded', hangul: 'Korean text left in an English sheet',
+    },
+  };
+  let M = MSG.ko;
+  // 블록 색 (역할별). visual-grammar.md "블록 색" 표와 같다.
+  const TONE = {
+    blue:   { fill: '#dde7f6', stroke: '#3d5a80' },  // 인코더·backbone·conv 같은 feature 추출
+    orange: { fill: '#fde3cf', stroke: '#d9824a' },  // 임베딩·ego 등 추가 입력
+    purple: { fill: '#ece6fb', stroke: '#8a72d6' },  // attention
+    green:  { fill: '#dff0d8', stroke: '#6aa35a' },  // FFN·MLP head
+    yellow: { fill: '#fdefc0', stroke: '#b8963a' },  // 예측 head·시뮬레이터
+    gray:   { fill: '#e4e4e4', stroke: '#8a8a8a' },  // 정답·teacher
+    white:  { fill: '#f5f5f5', stroke: '#a8a8a8' },  // Add & Norm
+    red:    { fill: '#fbe0e0', stroke: '#c0392b' },
+    // 논문 Figure의 색을 그대로 따를 때 (draw.io 기본 색 계열). ink = 같은 계열 글자색. 역할은 논문마다 fig.js에서 정하고 범례에 밝힌다 (CLIP: 보라 = text, 초록 = image).
+    figPurple: { fill: '#e1d5e7', stroke: '#9673a6', ink: '#6a3f8f' },
+    figGreen:  { fill: '#d5e8d4', stroke: '#82b366', ink: '#3f7030' },
+    figBlue:   { fill: '#dae8fc', stroke: '#6c8ebf', ink: '#1f3f7a' },  // 정답 쌍·고른 칸 (cells의 hit, matrix·numTable의 대각)
+    figOrange: { fill: '#ffe6cc', stroke: '#e08a3c', ink: '#a8551c' },  // 원본 Figure에 없던 단계 (step 기본)
+    plain:     { fill: '#ffffff', stroke: '#9a9a9a', ink: '#222' },     // 빈 칸
+    ghost:     { fill: '#fcfcfc', stroke: '#bdbdbd', ink: '#a6a6a6' },  // 이 줄에서 쓰지 않음 (점선)
+  };
+  // 큰 단계 패널 (논문 Figure의 큰 칸)
+  const PANEL = {
+    orange: { fill: '#fdf4e3', stroke: '#e3a35f' },
+    blue:   { fill: '#e9eef9', stroke: '#7083c4' },
+    gray:   { fill: '#f1f1f1', stroke: '#78b26a' },
+    green:  { fill: '#eef6ea', stroke: '#78b26a' },
+    purple: { fill: '#f2eefb', stroke: '#9d89e0' },
+    frame:  { fill: '#fcfcfd', stroke: '#d8dae2' },  // frame 기본 (원본 Figure의 칸)
+    zoom:   { fill: '#fffbf6', stroke: '#efcfae' },  // 확대 칸 (원본 Figure에 없는 내부)
+  };
+  const OUTLINE = { encoder: '#c9875a', decoder: '#5a9a4a', other: '#8a8fb8' };
+  const LINE = { dark: '#333', purple: '#5b3fc4', gray: '#8a8a8a', red: '#c0392b', blue: '#2f5fb3' };
+  const FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  const SERIF = 'Georgia,"Times New Roman",serif';                           // 논문 Figure의 기호 칸 (T_1, I_1·T_2)
+  const MONO = '"SF Mono",Menlo,Consolas,"Courier New",monospace';           // 문자열 입력 (캡션, class 이름)
+
+  function tex(s, display) {
+    try { return katex.renderToString(s, { throwOnError: true, displayMode: !!display }); }
+    catch (e) { return '<span class="katex-error">' + s + '</span>'; }
+  }
+  // 문자열 안의 $..$ / $$..$$ 만 KaTeX로 바꾸고 나머지 HTML은 그대로 둔다.
+  function rich(s) {
+    if (s == null) return '';
+    return String(s).replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g, (m, a, b) => (a != null ? tex(a, true) : tex(b, false)));
+  }
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function darker(hex) {
+    const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.round(v * 0.72));
+    return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  const GEOM = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'width', 'height', 'd', 'points']);   // 숫자인지 볼 속성 (href의 base64에는 NaN 글자가 우연히 들어갈 수 있다)
+
+  function Fig(stage, W, H, bl) {   // bl(n) = 식 배지 글자, bl(n, true) = HTML 배지 안쪽
+    stage.style.width = W + 'px'; stage.style.height = H + 'px';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('font-family', FONT);
+    stage.appendChild(svg);
+    const ov = document.createElement('div'); ov.className = 'ov'; stage.appendChild(ov);
+    const mk = (tag, attrs, parent) => {
+      const e = document.createElementNS(NS, tag);
+      for (const k in attrs) {
+        if (GEOM.has(k) && /NaN|undefined/.test(attrs[k])) throw new Error(`<${tag}> ${k}="${attrs[k]}": 좌표나 크기가 숫자가 아님 (not a number)`);
+        if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+      }
+      (parent || svg).appendChild(e); return e;
+    };
+    const defs = mk('defs', {});
+    for (const [k, c] of Object.entries(LINE)) {
+      const m = mk('marker', { id: 'ah-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+      mk('path', { d: 'M0,1 L10,5 L0,9 z', fill: c }, m);
+    }
+    // 그리는 순서: 패널 → 궤적 부채꼴·점선 그룹 → 선 → 블록 → 글자·배지
+    const G = { panel: mk('g', {}), back: mk('g', {}), line: mk('g', {}), box: mk('g', {}), top: mk('g', {}) };
+    const badges = new Set();   // 식 번호는 문자열로 비교한다 ('3a', 'A.1', '3.10')
+    const addBadges = (n) => String(n).split(',').forEach((v) => badges.add(v.trim()));
+
+    // SVG 글자. \n 줄바꿈, _x · _{..} 아래첨자, ^x · ^{..} 위첨자 (o.raw면 _ ^ 를 글자 그대로).
+    function addText(parent, x, y, str, o = {}) {
+      const lines = String(str).split('\n'); const size = o.size || 11; const lh = size * 1.2;
+      const t = mk('text', {
+        x, y: y - ((lines.length - 1) * lh) / 2, 'font-size': size, 'font-weight': o.weight || 400,
+        fill: o.color || '#222', 'text-anchor': o.anchor || 'middle', 'dominant-baseline': 'central',
+        'font-style': o.italic ? 'italic' : null,
+      }, parent);
+      lines.forEach((ln, i) => {
+        let first = true;
+        (o.raw ? [ln] : ln.split(/([_^](?:\{[^}]*\}|.))/)).forEach((p) => {
+          if (!p) return;
+          const ts = mk('tspan', { 'dominant-baseline': 'central' }, t);   // Safari는 <text>의 값을 물려주지 않는다
+          if (first) { ts.setAttribute('x', x); if (i > 0) ts.setAttribute('dy', lh); first = false; }
+          if (!o.raw && /^[_^]/.test(p)) {
+            ts.textContent = p.slice(1).replace(/^\{|\}$/g, '');
+            ts.setAttribute('font-size', size * 0.72);
+            ts.setAttribute('baseline-shift', p[0] === '_' ? 'sub' : 'super');
+          } else ts.textContent = p;
+        });
+      });
+      return t;
+    }
+    const badgeWidth = (n) => { const s = bl(n); return s.length * 6 + 8 + 4 * s.replace(/[\x00-\xff]/g, '').length; };   // 한글처럼 넓은 글자는 4px씩 더
+    const anchors = (cx, cy, w, h) => ({
+      cx, cy, w, h, l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2,
+      top: [cx, cy - h / 2], bottom: [cx, cy + h / 2], left: [cx - w / 2, cy], right: [cx + w / 2, cy],
+    });
+
+    const F = {
+      W, H, svg, ov, rich, tex, badges,
+      // 논문 파일에서 새 부품을 직접 만들 때 쓰는 내부 도구: mk(tag, attrs, G.box) · G = 그리는 층(panel < back < line < box < top) · addText · anchors
+      mk, G, addText, anchors, TONE, PANEL, LINE, SERIF, MONO,
+
+      /** 큰 단계 칸. x,y = 왼쪽 위. title은 칸 위에 가운데. */
+      panel({ x, y, w, h, title, tone = 'gray', dash = true }) {
+        const c = PANEL[tone];
+        mk('rect', { x, y, width: w, height: h, rx: 8, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.6, 'stroke-dasharray': dash ? '6 4' : null }, G.panel);
+        if (title) addText(G.panel, x + w / 2, y - 11, title, { size: 13.5, weight: 500 });
+        return anchors(x + w / 2, y + h / 2, w, h);
+      },
+
+      /** 블록. x,y = 가운데. sub = 아래 작은 회색 글씨. */
+      box({ x, y, w = 100, h = 30, label = '', sub, tone = 'blue', r = 8, size = 12, dash }) {
+        const c = TONE[tone];
+        mk('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: r, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.3, 'stroke-dasharray': dash ? '4 3' : null }, G.box);
+        if (sub) { addText(G.box, x, y - 5, label, { size }); addText(G.box, x, y + 8, sub, { size: 8.5, color: '#777' }); }
+        else addText(G.box, x, y, label, { size });
+        return anchors(x, y, w, h);
+      },
+
+      /** frozen / tunable 표시. x = 왼쪽 끝, y = 가운데. */
+      pill({ x, y, text, tone = 'frozen' }) {
+        const c = tone === 'frozen' ? { f: '#d8ecfb', s: '#5aa0d8', t: '#2d6fa8' } : { f: '#fde0d2', s: '#e07a50', t: '#c0552a' };
+        text = text || tone; const w = text.length * 5.6 + 14;
+        mk('rect', { x, y: y - 8, width: w, height: 16, rx: 8, fill: c.f, stroke: c.s, 'stroke-width': 1.1 }, G.top);
+        addText(G.top, x + w / 2, y, text, { size: 9.5, color: c.t });
+        return anchors(x + w / 2, y, w, 16);
+      },
+
+      /** 카메라 입력. x,y = 왼쪽 위. hrefs = 시점마다 실제 사진 하나 (빌드가 내장). 사진이 없으면 길 그림을 그린다. 반환값 cap = 캡션 아래 (화살표 시작점). */
+      cams({ x, y, w, h = 34, views = ['front-left', 'front', 'front-right'], hrefs = [], caption }) {
+        const tw = w / views.length, mid = (views.length - 1) / 2;
+        views.forEach((v, i) => {
+          const x0 = x + i * tw;
+          if (hrefs[i]) mk('image', { href: hrefs[i], x: x0, y, width: tw, height: h, preserveAspectRatio: 'xMidYMid slice' }, G.box);
+          else {   // 하늘 · 풀밭 · 길 · 차선. 옆 카메라일수록 길이 비스듬하다
+            const hz = y + h * 0.4, cx = x0 + tw / 2, vx = cx + ((mid - i) / Math.max(1, mid)) * tw * 0.3;
+            mk('rect', { x: x0, y, width: tw, height: h * 0.4, fill: '#d3e3f1' }, G.box);
+            mk('rect', { x: x0, y: hz, width: tw, height: h * 0.6, fill: '#b9cba6' }, G.box);
+            mk('path', { d: `M${vx - 2},${hz} L${vx + 2},${hz} L${cx + tw * 0.42},${y + h} L${cx - tw * 0.42},${y + h} Z`, fill: '#8b9099' }, G.box);
+            mk('path', { d: `M${vx},${hz + 1} L${cx},${y + h}`, stroke: '#fff', 'stroke-width': 1.2, 'stroke-dasharray': '3 3', fill: 'none' }, G.box);
+          }
+          mk('rect', { x: x0, y: y + h - 11, width: tw, height: 11, fill: '#222', opacity: 0.6 }, G.box);
+          addText(G.box, x0 + tw / 2, y + h - 5, v, { size: 8.5, color: '#fff' });
+          mk('rect', { x: x0, y, width: tw, height: h, fill: 'none', stroke: '#fff', 'stroke-width': 1 }, G.box);
+        });
+        if (caption) addText(G.box, x + w / 2, y + h + 12, caption, { size: 11.5 });
+        return { ...anchors(x + w / 2, y + h / 2, w, h), cap: [x + w / 2, y + h + (caption ? 21 : 0)] };
+      },
+
+      /** 토큰 줄 (정사각형 n개). anchor = x가 가리키는 쪽: left | center | right. */
+      tokens({ x, y, n = 5, size = 12, color = '#5b8fd6', anchor = 'left' }) {
+        const w = n * size; const x0 = anchor === 'left' ? x : anchor === 'right' ? x - w : x - w / 2; const st = darker(color);
+        for (let i = 0; i < n; i++) mk('rect', { x: x0 + i * size, y: y - size / 2, width: size, height: size, fill: color, stroke: st, 'stroke-width': 1 }, G.box);
+        return anchors(x0 + w / 2, y, w, size);
+      },
+
+      /** 꺾은선 화살표. pts = [[x,y],...]. color: dark|purple|gray|red|blue. head: end|both|start|none. */
+      arrow(pts, { color = 'dark', dash, head = 'end', w = 1.3 } = {}) {
+        const d = 'M' + pts.map((p) => p.join(',')).join(' L'); const m = 'url(#ah-' + color + ')';
+        return mk('path', {
+          d, fill: 'none', stroke: LINE[color] || color, 'stroke-width': w, 'stroke-dasharray': dash ? '4 3' : null,
+          'marker-end': head === 'end' || head === 'both' ? m : null, 'marker-start': head === 'both' || head === 'start' ? m : null,
+        }, G.line);
+      },
+      line(pts, o = {}) { return F.arrow(pts, { ...o, head: 'none' }); },
+
+      /** 텐서 shape. kind: paper(논문 근거, 파랑 굵게) | est(추정, 회색 기울임). note = 뒤에 붙는 작은 회색 설명. */
+      shape({ x, y, text, kind = 'paper', anchor = 'start', size = 10.5, note }) {
+        const o = kind === 'paper' ? { color: '#2f5fb3', weight: 700 } : { color: '#8a8a8a', italic: true };
+        const t = addText(G.top, x, y, text, { ...o, size, anchor });
+        if (note) {
+          const bb = t.getBBox();
+          addText(G.top, anchor === 'end' ? bb.x - 6 : bb.x + bb.width + 6, y, note, { size: 8.5, color: '#999', anchor: anchor === 'end' ? 'end' : 'start' });
+        }
+        return t;
+      },
+
+      /** 일반 SVG 글자. */
+      text({ x, y, text, size = 11, weight, color, anchor = 'middle', italic }) {
+        return addText(G.top, x, y, text, { size, weight, color, anchor, italic });
+      },
+
+      /** HTML 조각 (KaTeX 가능). anchor: c(가운데) | l(왼쪽 끝) | r(오른쪽 끝) | tl(왼쪽 위). */
+      html({ x, y, html, anchor = 'c', cls = 'tx', w, style }) {
+        const d = document.createElement('div'); d.className = cls + ' ' + anchor;
+        d.style.left = x + 'px'; d.style.top = y + 'px'; if (w) d.style.width = w + 'px'; if (style) d.style.cssText += style;
+        d.innerHTML = rich(html); ov.appendChild(d);
+        // HTML 안의 <span class="bdg">(n)</span> 배지도 그림 배지로 센다
+        for (const m of String(html).matchAll(/class="bdg">\(([^()]*\d[^()]*)\)/g)) addBadges(m[1]);
+        return d;
+      },
+      /** 논문 기호 chip. tex = LaTeX (달러 없이). */
+      chip({ x, y, tex: t, anchor = 'c' }) { return F.html({ x, y, html: '$' + t + '$', anchor, cls: 'chip' }); },
+      /** 점선 메모 상자. x,y = 왼쪽 위. tone: '' | 'purple'. */
+      note({ x, y, w, html, tone = '' }) { return F.html({ x, y, html, anchor: 'tl', cls: 'note ' + tone, w }); },
+
+      /** 식 번호 배지 (검정). n = 7 또는 '12,14'처럼 여러 개를 한 배지에. */
+      badge({ x, y, n }) {
+        addBadges(n);
+        const s = bl(n); const w = badgeWidth(n);
+        mk('rect', { x: x - w / 2, y: y - 9, width: w, height: 18, rx: 5, fill: '#1f1f1f' }, G.top);
+        addText(G.top, x, y, s, { size: 10, weight: 700, color: '#fff' });
+        return anchors(x, y, w, 18);
+      },
+
+      /** 더하기 노드 (⊕). 원본 Figure에 있는 ⊕이고 주황이 "원본에 없던 단계"인 시트에서는 tone: 'plain'. */
+      plus({ x, y, r = 10, tone = 'orange' }) {
+        const c = TONE[tone];
+        mk('circle', { cx: x, cy: y, r, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.3 }, G.box);
+        addText(G.box, x, y, '+', { size: 15, color: tone === 'orange' ? '#b5602a' : c.ink || c.stroke });
+        return anchors(x, y, 2 * r, 2 * r);
+      },
+
+      /** 후보 궤적 vocabulary: 한 점에서 퍼지는 여러 색 궤적. x,y,w,h = 영역. */
+      vocab({ x, y, w, h, n = 60, seed = 7 }) {
+        const R = rng(seed), oy = y + h / 2;
+        for (let i = 0; i < n; i++) {
+          const ey = y + R() * h, ex = x + w * (0.75 + 0.25 * R());
+          const cy = oy + (ey - oy) * 0.4 + (R() - 0.5) * h * 0.15; const hue = Math.floor(R() * 360);
+          mk('path', { d: `M${x},${oy} Q${x + w * 0.55},${cy} ${ex},${ey}`, fill: 'none', stroke: `hsl(${hue},70%,52%)`, 'stroke-width': 1, opacity: 0.9 }, G.back);
+        }
+        return { ...anchors(x + w / 2, oy, w, h), origin: [x, oy] };
+      },
+
+      /** 점수 매긴 후보: 회색 점선 궤적 + 점수 높은 hi개는 빨강. */
+      scoreFan({ x, y, w, h, n = 26, hi = 6, seed = 3, caption, capAnchor = 'middle' }) {
+        const R = rng(seed), oy = y + h / 2; const ends = [];
+        for (let i = 0; i < n; i++) ends.push([x + w * (0.8 + 0.2 * R()), y + R() * h, i < hi]);
+        ends.sort((a, b) => a[2] - b[2]).forEach(([ex, ey, red]) => {
+          mk('path', { d: `M${x},${oy} Q${x + w * 0.5},${oy + (ey - oy) * 0.4} ${ex},${ey}`, fill: 'none', stroke: red ? '#d62828' : '#9a9a9a', 'stroke-width': red ? 1.6 : 0.8, 'stroke-dasharray': red ? null : '3 2', opacity: red ? 1 : 0.8 }, G.back);
+        });
+        if (caption) addText(G.top, capAnchor === 'end' ? x + w : x + w / 2, y + h + 11, caption, { size: 9.5, anchor: capAnchor });
+        return anchors(x + w / 2, oy, w, h);
+      },
+
+      /** 작은 그림 한 장. href = 실제 이미지 (칸에 맞춰 가운데를 자른다, 빌드가 내장).
+       *  이미지가 없으면 kind: bev(차선+차량, 빨강=ego) | lanes(지도 선) | grid(빈 격자) | lidar(점 고리) | sine(위치 인코딩). x,y = 왼쪽 위. */
+      thumb({ x, y, w, h, href, kind = 'bev', seed = 5 }) {
+        if (href) mk('image', { href, x, y, width: w, height: h, preserveAspectRatio: 'xMidYMid slice' }, G.box);
+        mk('rect', { x, y, width: w, height: h, fill: href ? 'none' : '#fff', stroke: '#555', 'stroke-width': 1 }, G.box); const R = rng(seed);
+        if (href) return anchors(x + w / 2, y + h / 2, w, h);
+        if (kind === 'lidar') {   // 가운데(차)에서 퍼지는 점 고리
+          for (let r = 1; r <= 4; r++) for (let a = 0; a < 16 + r * 6; a++) {
+            const t = (a / (16 + r * 6)) * 2 * Math.PI, q = (r + (R() - 0.5) * 0.5) / 4.6;
+            if (R() > 0.2) mk('circle', { cx: x + w / 2 + Math.cos(t) * q * w / 2, cy: y + h / 2 + Math.sin(t) * q * h / 2, r: 0.8, fill: '#3d6fb6' }, G.box);
+          }
+          mk('rect', { x: x + w / 2 - 2, y: y + h / 2 - 3.5, width: 4, height: 7, fill: '#d62828' }, G.box);
+        } else if (kind === 'sine') {   // 사인 위치 인코딩: 세로 = 위치, 가로 = 채널
+          const nx = 14, ny = 10;
+          for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+            const v = 0.5 + 0.5 * Math.sin((j + 1) / Math.pow(12, i / nx) + (i % 2) * Math.PI / 2);
+            mk('rect', { x: x + (i * w) / nx, y: y + (j * h) / ny, width: w / nx + 0.3, height: h / ny + 0.3, fill: `rgb(${Math.round(245 - 190 * v)},${Math.round(248 - 130 * v)},${Math.round(252 - 60 * v)})` }, G.box);
+          }
+          mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: '#555', 'stroke-width': 1 }, G.box);
+        } else if (kind === 'bev') {
+          [0.33, 0.66].forEach((f) => mk('line', { x1: x + w * f, y1: y + 2, x2: x + w * f, y2: y + h - 2, stroke: '#999', 'stroke-dasharray': '3 3' }, G.box));
+          for (let i = 0; i < 8; i++) mk('rect', { x: x + 4 + R() * (w - 12), y: y + 4 + R() * (h - 14), width: 5, height: 9, fill: '#3d6fb6' }, G.box);
+          mk('rect', { x: x + w * 0.55, y: y + h * 0.45, width: 6, height: 10, fill: '#d62828' }, G.box);
+        } else if (kind === 'lanes') {
+          for (let i = 0; i < 10; i++) { const xx = x + 4 + (i * (w - 8)) / 9; mk('path', { d: `M${xx},${y + 2} Q${xx + w * 0.15},${y + h / 2} ${xx},${y + h - 2}`, fill: 'none', stroke: '#555', 'stroke-width': 0.8 }, G.box); }
+        } else if (kind !== 'grid') throw new Error(`thumb kind: '${kind}' (bev | lanes | grid | lidar | sine)`);
+        else {
+          for (let i = 1; i < 6; i++) { mk('line', { x1: x + (i * w) / 6, y1: y, x2: x + (i * w) / 6, y2: y + h, stroke: '#bbb' }, G.box); mk('line', { x1: x, y1: y + (i * h) / 6, x2: x + w, y2: y + (i * h) / 6, stroke: '#bbb' }, G.box); }
+        }
+        return anchors(x + w / 2, y + h / 2, w, h);
+      },
+
+      /** 점선 묶음 상자 (head 묶음 등). x,y = 왼쪽 위. */
+      group({ x, y, w, h, label, color = '#666', labelPos = 'bottom' }) {
+        mk('rect', { x, y, width: w, height: h, rx: 8, fill: 'none', stroke: color, 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, G.back);
+        if (label) addText(G.top, x + w / 2, labelPos === 'bottom' ? y + h + 14 : y - 9, label, { size: 11.5 });
+        return anchors(x + w / 2, y + h / 2, w, h);
+      },
+
+      /** Transformer 블록 (내부까지). cx = 블록 열 가운데, y = 위쪽 입력점.
+       *  layers: ['self','ffn'](encoder 기본) | ['self','cross','ffn'](decoder 기본).
+       *  self.sub / cross.sub = attention map shape, cross.q = Q shape 글자, cross.kv = K,V 글자, ffn.label.
+       *  반환: bottom(출력점), kvIn(cross-attn 왼쪽 K,V 입력점), l/r(점선 테두리 좌우). */
+      transformer({ cx, y, bw = 150, kind = 'encoder', title, rep = '×L', badge, layers, self = {}, cross = {}, ffn = {} }) {
+        const col = OUTLINE[kind] || OUTLINE.other;
+        const bl = cx - bw / 2, br = cx + bw / 2, rail = br + 12, ol = bl - 10, orr = rail + 10;
+        title = title || (kind === 'encoder' ? 'Transformer\nencoder' : 'Transformer\ndecoder');
+        layers = layers || (kind === 'encoder' ? ['self', 'ffn'] : ['self', 'cross', 'ffn']);
+        let cur = y + 34; F.line([[cx, y], [cx, cur]]);
+        const out = {};
+        const addNorm = (fromY, splitY) => {
+          const ay = fromY + 19;
+          F.arrow([[cx, fromY], [cx, ay - 9]]);
+          F.box({ x: cx, y: ay, w: bw, h: 18, label: 'Add & Norm', tone: 'white', size: 10.5, r: 6 });
+          F.arrow([[cx, splitY], [rail, splitY], [rail, ay], [br, ay]]);   // residual
+          return ay + 9;
+        };
+        for (const ly of layers) {
+          const s0 = cur + 3; F.line([[cx, cur], [cx, s0]]);
+          if (ly === 'self') {
+            const s = s0 + 8, q = cx - bw * 0.32, v = cx + bw * 0.32, bt = s + 15;
+            F.line([[cx, s0], [cx, s]]); F.line([[q, s], [v, s]]);
+            [[q, 'Q'], [cx, 'K'], [v, 'V']].forEach(([xx, lab]) => {
+              F.arrow([[xx, s], [xx, bt]]);
+              addText(G.top, xx + 3, s + 7, lab, { size: 8.5, weight: 700, color: '#5b3fc4', anchor: 'start' });
+            });
+            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: self.label || 'Self-attention', sub: self.sub ?? 'attention map k×k', tone: 'purple', size: 11 });
+            cur = addNorm(bt + 30, s0);
+          } else if (ly === 'cross') {
+            const bt = s0 + 22;
+            F.arrow([[cx, s0], [cx, bt]]);
+            if (cross.q !== false) F.shape({ x: cx + 5, y: s0 + 12, text: cross.q || 'Q k×D' });
+            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: cross.label || 'Cross-attention', sub: cross.sub ?? 'attention map k×N', tone: 'purple', size: 11 });
+            out.kvIn = [bl, bt + 15];
+            addText(G.top, ol - 4, bt + 25, cross.kv || 'K,V', { size: 8.5, weight: 700, color: '#5b3fc4', anchor: 'end' });
+            cur = addNorm(bt + 30, s0);
+          } else if (ly === 'ffn') {
+            const bt = s0 + 12;
+            F.arrow([[cx, s0], [cx, bt]]);
+            F.box({ x: cx, y: bt + 11, w: bw, h: 22, label: ffn.label || 'FFN D → D_{ff} → D', tone: 'green', size: 10.5, r: 6 });
+            cur = addNorm(bt + 22, s0);
+          }
+        }
+        const yEnd = cur + 12; F.line([[cx, cur], [cx, yEnd]]);
+        mk('rect', { x: ol, y, width: orr - ol, height: yEnd - 4 - y, rx: 8, fill: 'none', stroke: col, 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, G.back);
+        addText(G.top, ol + 7, y + 15, title, { size: 10, weight: 700, color: col, anchor: 'start' });
+        const rt = rep ? addText(G.top, orr - 7, y + 10, rep, { size: 10, weight: 700, color: col, anchor: 'end' }) : null;
+        if (badge != null) {   // 배지가 반복 횟수(×12)를 가리지 않게 왼쪽으로 민다
+          const bw2 = badgeWidth(badge) / 2;
+          F.badge({ x: Math.min(orr - 40, (rt ? rt.getBBox().x : orr - 7) - 4 - bw2), y: y + 11, n: badge });
+        }
+        return { ...anchors((ol + orr) / 2, (y + yEnd - 4) / 2, orr - ol, yEnd - 4 - y), top: [cx, y], bottom: [cx, yEnd], kvIn: out.kvIn, cx };
+      },
+
+      /** 범례 (HTML). tensor: [[기호, 뜻]], extras: 같은 격자에 붙일 HTML, notes: 회색 줄, chips: [[LaTeX, 뜻]]. */
+      legend({ x, y, w, pills = true, tensor = [], extras = [], notes = [], chips = [] }) {
+        let h = '<div class="legend">';
+        if (pills) h += '<div class="pills"><div><span class="pill frozen">frozen</span>' + M.frozen + '</div><div><span class="pill tunable">tunable</span>' + M.tunable + '</div></div>';
+        if (tensor.length) h += '<h4>' + M.tensor + '</h4><div class="grid2">' + tensor.map(([s, d]) => `<div><b>${rich(s)}</b> ${rich(d)}</div>`).join('') + extras.map((e) => `<div>${rich(e)}</div>`).join('') + '</div>';
+        if (notes.length) h += '<div class="notes">' + notes.map((n) => `<div>${rich(n)}</div>`).join('') + '</div>';
+        if (chips.length) h += '<h4>' + M.symbols + '</h4><div class="chips">' + chips.map(([t, d]) => `<span class="chip">${tex(t)}</span><span>${rich(d)}</span>`).join('') + '</div>';
+        h += '</div>';
+        const d = document.createElement('div'); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.width = w + 'px';
+        d.innerHTML = h; ov.appendChild(d); return d;
+      },
+
+      // ── 아래는 논문 Figure의 모양을 그대로 따라 그릴 때 쓰는 부품 (이중 encoder · 대조학습 · 행렬) ──
+
+      /** 큰 칸 (연한 바탕 실선, 제목은 원본 Figure처럼 칸 안 왼쪽 위). x,y = 왼쪽 위. mark = 확대 표식 글자, src = 오른쪽 위 회색 출처. tone: frame | zoom(확대 칸). */
+      frame({ x, y, w, h, title, mark, src, tone = 'frame' }) {
+        const c = PANEL[tone];
+        mk('rect', { x, y, width: w, height: h, rx: 10, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.2 }, G.panel);
+        if (mark) F.mark({ x: x + 22, y: y + 23, text: mark });
+        if (title) addText(G.top, x + (mark ? 39 : 14), y + 23, title, { size: mark ? 13 : 14, weight: 700, anchor: 'start', color: '#111' });
+        if (src) addText(G.top, x + w - 14, y + 23, src, { size: 9.5, color: '#6b6b6b', anchor: 'end' });
+        return anchors(x + w / 2, y + h / 2, w, h);
+      },
+
+      /** 사다리꼴 encoder (넓은 쪽 = 입력). x,y = 가운데. hl / hr = 왼쪽 / 오른쪽 변 높이. */
+      trap({ x, y, w = 76, hl = 124, hr = 78, label = '', tone = 'blue', size = 12.5 }) {
+        const c = TONE[tone], l = x - w / 2, r = x + w / 2;
+        mk('polygon', { points: `${l},${y - hl / 2} ${r},${y - hr / 2} ${r},${y + hr / 2} ${l},${y + hl / 2}`, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, G.box);
+        addText(G.box, x, y, label, { size, color: '#222' });
+        const q = (hl + hr) / 4;   // 가운데 x에서 윤곽까지의 높이
+        return { ...anchors(x, y, w, Math.max(hl, hr)), top: [x, y - q], bottom: [x, y + q] };
+      },
+
+      /** 원본 Figure에 없던 단계 (주황 둥근 상자). x,y = 가운데. sub = 상자 아래 작은 글씨. ghost = 이 줄에서 쓰지 않음(흐린 점선). */
+      step({ x, y, w, h = 30, label = '', sub, tone = 'figOrange', size = 11, ghost }) {
+        const c = TONE[ghost ? 'ghost' : tone];
+        mk('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 6, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.3, 'stroke-dasharray': ghost ? '4 3' : null }, G.box);
+        addText(G.box, x, y, label, { size, color: ghost ? c.ink : '#222' });
+        if (sub) addText(G.top, x, y + h / 2 + 11, sub, { size: 9.5, color: c.ink || '#777' });
+        return anchors(x, y, w, h);
+      },
+
+      /** 임베딩 · 행렬 칸 하나 (각진 사각형 + serif 글자). x,y = 가운데. strong = 굵은 테두리(고른 벡터). */
+      cell({ x, y, w, h, label, tone = 'plain', size = 11.5, strong }) {
+        const c = TONE[tone];
+        mk('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, fill: c.fill, stroke: (strong && c.ink) || c.stroke, 'stroke-width': strong ? 1.8 : 1.2 }, G.box);
+        if (label) addText(G.box, x, y, label, { size, color: '#222' }).setAttribute('font-family', SERIF);
+        return anchors(x, y, w, h);
+      },
+
+      /** 라벨 칸 줄 (T_1 … T_N). x,y = 첫 칸 가운데, w,h = 칸 하나. dir: row(가로줄) | col(세로줄). hit / strong = 정답 색 / 굵은 테두리로 그릴 칸 번호. 반환값 cells = 칸마다 anchors. */
+      cells({ x, y, w, h, labels, dir = 'row', tone = 'plain', size, hit, strong }) {
+        const row = dir === 'row', n = labels.length;
+        const cells = labels.map((s, k) => F.cell({ x: row ? x + w * k : x, y: row ? y : y + h * k, w, h, label: s, tone: k === hit ? 'figBlue' : tone, size, strong: k === strong }));
+        return { ...(row ? anchors(x + (w * (n - 1)) / 2, y, w * n, h) : anchors(x, y + (h * (n - 1)) / 2, w, h * n)), cells };
+      },
+
+      /** 유사도 행렬 (대각 칸 = 정답 쌍, 파랑). x,y = 왼쪽 위, cw,ch = 칸 하나, labels = 글자 2차원 배열. */
+      matrix({ x, y, cw, ch, labels, size = 10.5 }) {
+        labels.forEach((r, i) => r.forEach((s, j) => F.cell({ x: x + cw * j + cw / 2, y: y + ch * i + ch / 2, w: cw, h: ch, label: s, tone: i === j ? 'figBlue' : 'plain', size })));
+        const w = cw * labels[0].length, h = ch * labels.length;
+        return anchors(x + w / 2, y + h / 2, w, h);
+      },
+
+      /** 숫자 표 (가상 숫자 예시). x,y = 왼쪽 위, rows = 글자 2차원 배열. 대각 칸 = 정답(파랑 굵게, 글자 크기 hitSize). */
+      numTable({ x, y, cw, ch, rows, size = 10.5, hitSize = size }) {
+        const c = TONE.figBlue;
+        rows.forEach((r, i) => r.forEach((s, j) => {
+          const hit = i === j, x0 = x + cw * j, y0 = y + ch * i;
+          mk('rect', { x: x0, y: y0, width: cw, height: ch, fill: hit ? c.fill : '#fff', stroke: hit ? c.stroke : '#a9a9a9', 'stroke-width': 1 }, G.box);
+          addText(G.box, x0 + cw / 2, y0 + ch / 2, s, { size: hit ? hitSize : size, weight: hit ? 700 : 400, color: hit ? c.ink : '#555' });
+        }));
+        const w = cw * rows[0].length, h = ch * rows.length;
+        return anchors(x + w / 2, y + h / 2, w, h);
+      },
+
+      /** 겹친 글 카드 (텍스트 배치: 캡션 n개). x,y = 앞 카드 왼쪽 위, n = 장 수, d = 어긋난 간격. */
+      cards({ x, y, w, h, text, n = 4, d = 5, size = 10.5 }) {
+        for (let k = n - 1; k >= 0; k--) mk('rect', { x: x + k * d, y: y + k * d, width: w, height: h, fill: '#fff', stroke: '#555', 'stroke-width': 1 }, G.box);
+        addText(G.box, x + w / 2, y + h / 2, text, { size, color: '#333', raw: true }).setAttribute('font-family', MONO);
+        return anchors(x + w / 2, y + h / 2, w, h);
+      },
+
+      /** 겹친 사진 (이미지 배치, 정사각형으로 잘라 넣음). x,y = 앞 사진 왼쪽 위, size = 한 변, hrefs = fig.js 기준 상대 경로 (빌드가 내장). */
+      photos({ x, y, size, hrefs, d = 6 }) {
+        for (let k = hrefs.length - 1; k >= 0; k--) {
+          mk('image', { href: hrefs[k], x: x + k * d, y: y + k * d, width: size, height: size, preserveAspectRatio: 'xMidYMid slice' }, G.box);
+          mk('rect', { x: x + k * d, y: y + k * d, width: size, height: size, fill: 'none', stroke: '#333', 'stroke-width': 0.8 }, G.box);
+        }
+        return anchors(x + size / 2, y + size / 2, size, size);
+      },
+
+      /** 확대 표식 (주황 원 + 글자 하나). 원본 Figure의 자리와 그 확대 칸을 같은 글자로 잇는다. 문장 안에서는 <span class="mk">가</span>. */
+      mark({ x, y, text }) {
+        mk('circle', { cx: x, cy: y, r: 10, fill: '#e8842c', stroke: '#fff', 'stroke-width': 1.5 }, G.top);
+        addText(G.top, x, y + 0.5, text, { size: 11, weight: 700, color: '#fff' });
+        return anchors(x, y, 20, 20);
+      },
+
+      /** 문장(HTML) 안에 넣는 식 배지. 반환 = HTML 문자열. 그림 배지로 센다. */
+      bdg(n) { addBadges(n); return '<span class="bdg">' + bl(n, true) + '</span>'; },
+      /** 문장·범례 안에 넣는 색 견본. 반환 = HTML 문자열. tone = TONE 이름, dash = 점선 테두리. */
+      swatch(tone, dash) {
+        const c = TONE[tone];
+        return `<span style="display:inline-block;width:12px;height:11px;background:${c.fill};border:1.2px ${dash ? 'dashed' : 'solid'} ${c.stroke};vertical-align:-1.5px;margin-right:4px"></span>`;
+      },
+      /** 한 줄 범례 (그림 맨 아래). x,y = 왼쪽 위. items = HTML 문자열 목록 (swatch · pill · bdg · mk + 뜻). */
+      legendRow({ x, y, w, items }) { return F.html({ x, y, w, anchor: 'tl', cls: 'lgrow', html: items.map((s) => '<span>' + s + '</span>').join('') }); },
+    };
+    return F;
+  }
+
+  /** 페이지 전체: 제목 → 그림 → 수식 카드 → 자동 점검 줄.
+   *  spec = { lang: 'ko' | 'en', title ('<모델 이름> Architecture'), subtitle, W, H, draw(F), eqTitle, eqs: [{ n, title, tex, where, desc, src }], badgePrefix }
+   *  badgePrefix = 식 배지 글자 앞말. 기본은 없음 = "(n)". '식 '이면 그림 배지 · 카드 배지가 "식 n" (논문 Figure가 이미 (1)(2)(3)을 쓸 때). */
+  function render(spec) {
+    const lang = spec.lang == null ? 'ko' : spec.lang;
+    if (!MSG[lang]) throw new Error(`lang: '${lang}'. 'ko' 또는 'en'만 쓸 수 있음 (use 'ko' or 'en')`);
+    M = MSG[lang]; document.documentElement.lang = lang;
+    document.title = spec.title;
+    const app = document.getElementById('app');
+    app.innerHTML = `<div class="page"><header><h1>${rich(spec.title)}</h1><p>${rich(spec.subtitle || '')}</p></header>
+      <div class="scroll"><div class="stage" id="pf-stage"></div></div>
+      <section class="eqs"><h2>${rich(spec.eqTitle || M.eqTitle)}</h2><div class="eqgrid" id="pf-eqs"></div></section>
+      <div class="status" id="pf-status"></div></div>`;
+    const stage = document.getElementById('pf-stage');
+    // 식 배지 글자: 기본 "(n)". HTML 배지는 번호를 <span>으로 싸서 앞말과 따로 조판한다 (한 덩어리로 두면 "식 5"처럼 일부 숫자의 자간이 달라진다).
+    const bl = (n, html) => (spec.badgePrefix == null ? '(' + n + ')' : spec.badgePrefix + (html ? '<span>' + n + '</span>' : n));
+    const F = Fig(stage, spec.W, spec.H, bl);
+    spec.draw(F);
+
+    const grid = document.getElementById('pf-eqs');
+    (spec.eqs || []).forEach((e) => {
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `<div class="hd"><span class="bdg">${bl(e.n, true)}</span> ${rich(e.title)}${e.src ? `<span class="src">${rich(e.src)}</span>` : ''}</div>
+        <div class="math">${tex(e.tex, true)}</div>
+        <div class="where">${M.where} · ${rich(e.where || '')}</div>
+        ${e.desc ? `<div class="desc">${rich(e.desc)}</div>` : ''}`;
+      grid.appendChild(c);
+    });
+
+    // 자동 점검은 이미지와 글꼴이 다 들어온 뒤에 한다 (그 전에는 크기가 0이라 넘침을 놓친다)
+    const run = () => check(spec, lang, app, stage, F);
+    if (document.readyState === 'complete') run(); else window.addEventListener('load', run);
+  }
+
+  /** 자동 점검: KaTeX 오류, 배지 없는 식, 카드 없는 배지, 그림 밖으로 나간 것, 내장되지 않은 이미지, 영어 시트에 남은 한글, 제목 형식 */
+  function check(spec, lang, app, stage, F) {
+    const eqs = spec.eqs || [];
+    const nums = new Set(eqs.map((e) => String(e.n)));
+    const missing = eqs.filter((e) => !F.badges.has(String(e.n)) && !/그림에 없음|not in the figure/i.test(e.where || '')).map((e) => e.n);
+    const orphan = [...F.badges].filter((n) => !nums.has(n));
+    const sr = stage.getBoundingClientRect();
+    const overflow = [...F.ov.children].filter((d) => { const r = d.getBoundingClientRect(); return r.left < sr.left - 1 || Math.max(r.right, r.left + d.scrollWidth) > sr.right + 1 || r.top < sr.top - 1 || r.bottom > sr.bottom + 1; }).map((d) => d.textContent.trim().slice(0, 20) || d.innerHTML.slice(0, 20));
+    const bb = F.svg.getBBox();
+    if (bb.x < -1 || bb.y < -1 || bb.x + bb.width > spec.W + 1 || bb.y + bb.height > spec.H + 1) {
+      overflow.push(`SVG x ${Math.round(bb.x)}–${Math.round(bb.x + bb.width)}, y ${Math.round(bb.y)}–${Math.round(bb.y + bb.height)} (W ${spec.W}, H ${spec.H})`);
+    }
+    const images = [...stage.querySelectorAll('img, image')].map((e) => e.getAttribute('src') || e.getAttribute('href') || '').filter((u) => !u.startsWith('data:'));
+    const kerr = document.querySelectorAll('.katex-error').length;
+    const title = /^\S.* Architecture$/.test(spec.title || '') ? '' : `'${spec.title}'`;
+    const hangul = lang === 'en' ? [...new Set(app.textContent.match(/[ㄱ-ㆎ가-힣]+/g) || [])].slice(0, 10) : [];
+    const st = document.getElementById('pf-status');
+    const extra = [[M.title, title], [M.missing, missing.join(',')], [M.orphan, orphan.join(',')], [M.overflow, overflow.join(' | ')], [M.images, images.join(', ')], [M.hangul, hangul.join(' ')]].filter(([, v]) => v);
+    const ok = !kerr && !extra.length;
+    st.className = 'status' + (ok ? '' : ' bad');
+    st.dataset.ok = ok; st.dataset.katex = typeof katex !== 'undefined'; st.dataset.lang = lang;
+    st.dataset.pageW = spec.W; st.dataset.pageH = Math.ceil(app.getBoundingClientRect().bottom + window.scrollY);
+    st.textContent = M.check(nums.size, [...F.badges].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(','), kerr) + extra.map(([k, v]) => ` · ${k} ${v}`).join('');
+  }
+
+  window.PaperFig = { render, rich, tex };
+})();
+
+</script>
+<script>
+// WoTE 구조 + 식 대응 시트 (paper2arch 예시, 한국어).
+// 원작: Li et al., "End-to-End Driving with Online Trajectory Evaluation via BEV World Model", https://arxiv.org/abs/2504.01941
+//       CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 논문의 Figure 2를 바탕으로 다시 그리고 shape·내부 구조·한국어 설명을 더했다.
+// 근거: PDF p.3–5 Fig.2 · Eq.1–10, p.6 Sec 4.2. 그림 shape = 숫자 값(공개 코드 기본 설정) + 옆에 작은 회색 논문 기호.
+// 코드 확인: https://github.com/liyingyanUCAS/WoTE (commit 298957c) navsim/agents/WoTE/{WoTE_model,WoTE_loss,WoTE_targets}.py, configs/default.py
+PaperFig.render({
+  lang: 'ko',
+  title: 'WoTE Architecture',
+  subtitle: 'End-to-End Driving with Online Trajectory Evaluation via BEV World Model (arXiv 2504.01941) · Figure 2 바탕 · 텐서 shape는 배치 제외, H×W×C (또는 개수×C) · 숫자 = 공개 코드 기본 설정 값 (N=256, T=8, h=w=8, c=256, K=1), 옆의 작은 회색 = 논문 기호 · 파랑 굵게 = 논문 근거 구조, 회색 기울임 = 논문에 없는 shape · 파랑 선 = 추론 때만, 빨강 선 = 학습 때만, 검정 = 공통 · 기호 뜻은 왼쪽 아래 범례 · 수식은 PDF를 보고 옮긴 LaTeX · 보라 점선 상자 = 그림 원본에 없던 내용',
+  W: 1100, H: 1386,
+  draw(F) {
+    const YEL = '#f2d65a', ORG = '#f0a070', PUR = '#5b3fc4', BLU = '#2f5fb3', RED = '#c0392b', OC = '#c06a2e';
+
+    // ───────── (a) Trajectory Prediction ─────────
+    // TE·Refinement 내부는 공개 코드 기준 (WoTE_model.py:74-98, 187-205, 362-415). 논문 식 (1)은 TE = MLP, CrossAttention 1번.
+    F.panel({ x: 10, y: 40, w: 320, h: 1336, title: '(a) Trajectory Prediction', tone: 'orange' });
+    // 배포용 예시라 논문 속 주행 데이터셋 사진을 뺐다. 실제 시트에서는 cams의 hrefs와 thumb의 href로 논문의 이미지를 넣는다.
+    const cam = F.cams({ x: 18, y: 55, w: 150, caption: 'Multiview images' });
+    F.thumb({ x: 230, y: 55, w: 50, h: 40, kind: 'lidar' });
+    F.text({ x: 255, y: 106, text: 'LiDAR (64 m×64 m)', size: 10.5 });
+    const enc = F.box({ x: 165, y: 150, w: 190, h: 34, label: 'BEV Encoder', sub: 'TransFuser · ResNet34', tone: 'blue', size: 11.5 });
+    F.arrow([cam.cap, [93, enc.t]]); F.shape({ x: 99, y: 122, text: '256×1024×3', note: 'H×W×3' });
+    F.arrow([[255, 114], [255, enc.t]]); F.shape({ x: 261, y: 124, text: '256×256×1' });
+    const bev = F.tokens({ x: 100, y: 200, n: 6, color: YEL, anchor: 'center' });
+    F.arrow([[100, enc.b], bev.top]); F.shape({ x: 106, y: 181, text: '8×8×256', note: 'h×w×c' });
+    F.chip({ x: bev.r + 6, y: 200, tex: '\\mathbf B_t', anchor: 'l' });
+    F.text({ x: 252, y: 188, text: 'BEV state @T', size: 10.5 });
+
+    F.vocab({ x: 205, y: 222, w: 85, h: 44, n: 40 });
+    F.text({ x: 238, y: 277, text: 'Trajectory anchors', size: 11 });
+    F.chip({ x: 304, y: 277, tex: '\\tau' });
+
+    // Trajectory Encoder TE (코드 기준 내부)
+    F.group({ x: 84, y: 304, w: 236, h: 164, color: '#d9824a' });
+    F.text({ x: 314, y: 325, text: 'Trajectory\nEncoder TE\n(코드 기준)', size: 9.5, weight: 700, color: OC, anchor: 'end' });
+    const m1 = F.box({ x: 175, y: 322, w: 80, h: 22, label: 'MLP', tone: 'orange', size: 11 });
+    F.arrow([[238, 286], [238, 297], [175, 297], m1.top]);
+    F.shape({ x: 92, y: 288, text: '256×8×3', note: '→ 256×24 (flatten)' });
+    const sa = F.box({ x: 175, y: 366, w: 170, h: 30, label: 'Self-attention  ×2', sub: 'attention map 256×256 · 후보끼리', tone: 'purple', size: 11 });
+    F.arrow([m1.bottom, sa.top]); F.shape({ x: 181, y: 342, text: '256×256', note: 'N×c' });
+    const cat = F.box({ x: 175, y: 412, w: 60, h: 22, label: 'concat', tone: 'white', size: 10.5 });
+    F.arrow([sa.bottom, cat.top]); F.shape({ x: 181, y: 391, text: '256×256', kind: 'est' });
+    const ego = F.box({ x: 268, y: 412, w: 96, h: 30, label: 'Ego status', sub: 'command · 속도 · 가속도', tone: 'orange', size: 10.5 });
+    F.arrow([ego.left, cat.right]);
+    F.text({ x: 268, y: 437, text: '8개 값 → Linear → 256', size: 8.5, color: '#888' });
+    const m2 = F.box({ x: 175, y: 452, w: 80, h: 22, label: 'MLP', tone: 'orange', size: 11 });
+    F.arrow([cat.bottom, m2.top]); F.shape({ x: 169, y: 432, text: '256×512', kind: 'est', anchor: 'end' });
+
+    // Trajectory Refinement = TransformerDecoder ×3 (코드) → MLP head → ⊕
+    const DY = 494;
+    F.line([m2.bottom, [175, DY]]);
+    F.shape({ x: 169, y: 482, text: '256×256', note: 'TE(τ)', anchor: 'end' });
+    const rf = F.transformer({
+      cx: 175, y: DY, kind: 'decoder', title: 'Trajectory\nRefinement', rep: '×3', badge: 1,
+      self: { sub: 'attention map 256×256 · 후보끼리' },
+      cross: { sub: 'attention map 256×64 (N×hw)', q: 'Q 256×256' }, ffn: { label: 'FFN 256 → 1024 → 256' },
+    });
+    F.arrow([bev.bottom, [100, 216], [24, 216], [24, rf.kvIn[1]], rf.kvIn]);                 // B_t → K,V
+    F.shape({ x: 30, y: 228, text: '64×256', note: 'hw×c' });
+    F.shape({ x: 30, y: rf.kvIn[1] - 10, text: '64×256' });
+    const hd = F.box({ x: 175, y: rf.bottom[1] + 30, w: 110, h: 22, label: 'MLP head', tone: 'green', size: 11 });
+    F.arrow([rf.bottom, hd.top]); F.shape({ x: 181, y: rf.bottom[1] + 10, text: '256×256' });
+    const plus = F.plus({ x: 175, y: hd.b + 25 });
+    F.arrow([hd.bottom, plus.top]); F.shape({ x: 181, y: hd.b + 10, text: 'offset 256×8×3', note: 'N×T×3' });
+    F.chip({ x: 236, y: plus.cy, tex: '\\tau' });
+    F.arrow([[224, plus.cy], plus.right]); F.shape({ x: 250, y: plus.cy, text: '256×8×3' });
+    const RY = plus.b + 30;                                                                   // Refined trajectories 줄
+    F.arrow([plus.bottom, [175, RY - 10]]); F.shape({ x: 169, y: RY - 20, text: '256×8×3', anchor: 'end' });
+    F.text({ x: 140, y: RY, text: 'Refined trajectories', size: 11 });
+    F.chip({ x: 206, y: RY, tex: '\\hat\\tau' });
+    F.arrow([[220, RY], [262, RY]], { head: 'both' });
+    F.chip({ x: 278, y: RY, tex: '\\tau^*' });
+    F.chip({ x: 232, y: RY + 19, tex: '\\mathcal L_{traj}' });
+    F.badge({ x: 270, y: RY + 19, n: 9 });
+    F.text({ x: 252, y: RY + 36, text: 'L1 · winner-take-all', size: 8.5, color: '#777' });
+
+    // 추론: τ̂ → TE(한 번 더) → action embedding / 학습: TE(τ)를 그대로 action embedding
+    const te2 = F.box({ x: 175, y: RY + 64, w: 190, h: 30, label: 'Trajectory Encoder TE', sub: '좌표 → 벡터 · 위 TE와 같은 parameter', tone: 'orange', size: 11 });
+    F.arrow([[175, RY + 11], te2.top], { color: 'blue', w: 1.8 });
+    F.text({ x: 168, y: RY + 23, text: '추론 때만: 다듬은 τ̂\n좌표를 TE에 넣음', size: 8.5, weight: 700, color: BLU, anchor: 'end' });
+    const act = F.tokens({ x: 175, y: te2.b + 25, n: 7, color: ORG, anchor: 'center' });
+    F.arrow([te2.bottom, act.top], { color: 'blue', w: 1.8 });
+    F.shape({ x: 169, y: te2.b + 10, text: '256×256', anchor: 'end' });
+    F.arrow([[175, 475], [322, 475], [322, act.t - 10], [205, act.t - 10], [205, act.t]], { color: 'red', w: 1.8 });
+    F.text({ x: 297, y: 560, text: '학습 때만\nanchor τ\n벡터를\n재사용해\n(b)로 보냄', size: 8.5, weight: 700, color: RED });
+    F.text({ x: 175, y: act.b + 12, text: 'Action embedding', size: 10.5 });
+    F.chip({ x: 175, y: act.b + 33, tex: '\\mathbf A_t=\\{\\mathbf a^i_t\\}' });
+
+    F.legend({
+      x: 18, y: act.b + 52, w: 304, pills: false,
+      tensor: [
+        ['H, W', '입력 이미지 (256×1024)'],
+        ['N', '궤적 후보 수 (256)'],
+        ['h, w', 'BEV state 격자 (8×8)'],
+        ['T', '궤적 시점 수 (8, 코드)'],
+        ['c', '채널 (256, 코드)'],
+        ['K', '미래 step 수 (1, 코드 기본)'],
+        ['m', 'reward 수 (im 1 + sim 5)'],
+        ['L', 'semantic class 수 (8, 코드)'],
+        ['H<sub>s</sub>, W<sub>s</sub>', 'semantic map (128×256, 코드)'],
+        ['c<sub>ff</sub>', 'FFN 은닉 (WM 512, Refinement 1024)'],
+      ],
+      extras: [
+        '<b>256×256</b> <small>N×c</small> = 값 + 논문 기호', '<span class="est">회색 기울임 = 논문에 없는 shape</span>',
+        '<b style="color:#2f5fb3">━ 파랑 선</b> = 추론 때만', '<b style="color:#c0392b">━ 빨강 선</b> = 학습 때만',
+        '검정 선 = 학습·추론 공통', '회색 점선 = 정답(teacher) 쪽',
+        '<b>×2 ×3</b> 같은 층 반복', '<b>↕ ↔</b> loss (학습 때만)',
+      ],
+      notes: [
+        '주황 점선 TE · 초록 점선 Refinement의 내부는 공개 코드 기준. 논문 식 (1)은 TE = MLP, CrossAttention 1번으로만 적는다',
+        'TE = 궤적 좌표 → 벡터 변환기 (BEV를 보지 않는다). Action embedding = world model에 넣는 궤적 벡터',
+        'Refinement: Q = TE(τ) 256개, K·V = BEV state 64칸',
+        'World model: 토큰 = action 1개 + BEV 64칸, self-attention만',
+        '256×8×3 = 후보 256개 × 시점 8 × (x, y, heading)',
+        '입력 = 앞 3캠 이어붙인 한 장 + LiDAR (p.6, Sec 4.2)',
+      ],
+    });
+
+    // ───────── (b) Trajectory Evaluation ─────────
+    F.panel({ x: 342, y: 40, w: 400, h: 960, title: '(b) Trajectory Evaluation — BEV World Model → Reward Model', tone: 'purple' });
+    const cx = 482;
+    const aIn = F.tokens({ x: 428, y: 74, n: 1, color: ORG });
+    const bIn = F.tokens({ x: 446, y: 74, n: 6, color: YEL });
+    F.arrow([[174, 200], [336, 200], [336, 52], [bIn.cx, 52], bIn.top]);          // B_t
+    F.arrow([act.right, [336, act.cy], [336, 240], [352, 240], [352, 100], [aIn.cx, 100], aIn.bottom]);     // a_t^i
+    F.shape({ x: 262, y: act.cy + 11, text: '256×256', note: 'N×c', anchor: 'middle' });
+    F.text({ x: 633, y: 126, text: '[코드] WM 앞뒤로 action\nfeature를 BEV의 ego 위치\n칸에 더한다 (본문·원본\n그림에 없음)', size: 8.5, color: OC, anchor: 'start' });
+    F.chip({ x: 572, y: 53, tex: '(\\mathbf B_t,\\mathbf a^i_t)' });
+    F.text({ x: 686, y: 56, text: 'state–action pair', size: 10 });
+    F.text({ x: 686, y: 70, text: '후보마다 한 쌍, 256쌍 병렬', size: 8.5, color: '#888' });
+    F.arrow([bIn.bottom, [cx, 118]]); F.shape({ x: cx + 6, y: 100, text: '65×256', note: '(hw+1)×c' });
+    F.chip({ x: 594, y: 100, tex: '\\mathbf F_i' });
+    const wm = F.transformer({
+      cx, y: 118, kind: 'encoder', title: 'BEV World\nModel', rep: '×2', badge: 2,
+      self: { sub: 'attention map 65×65 = (hw+1)²' }, ffn: { label: 'FFN 256 → 512 → 256' },
+    });
+    const aOut = F.tokens({ x: 428, y: 345, n: 1, color: ORG });
+    const bOut = F.tokens({ x: 446, y: 345, n: 6, color: YEL });
+    F.arrow([wm.bottom, [cx, 339]]); F.shape({ x: cx + 6, y: 325, text: '65×256', note: '(hw+1)×c' });
+    F.chip({ x: 526, y: 365, tex: '(\\mathbf B^i_{t+1},\\mathbf a^i_{t+1})', anchor: 'l' });
+    F.arrow([bOut.right, [625, 345], [625, 74], [bIn.r + 2, 74]], { color: 'purple' });  // recurrent
+    F.text({ x: 633, y: 196, text: '예측을 다시 입력\n(recurrent, K step)', size: 9, color: PUR, anchor: 'start' });
+    F.badge({ x: 650, y: 226, n: 3 });
+
+    // Reward Model
+    F.group({ x: 362, y: 398, w: 370, h: 232 });
+    F.text({ x: 688, y: 414, text: 'Reward Model', size: 12, weight: 600 });
+    F.arrow([aOut.bottom, [434, 380], [410, 380], [410, 404]]);
+    F.arrow([bOut.bottom, [cx, 386], [560, 386], [560, 404]]);
+    F.text({ x: 640, y: 386, text: '현재 + 미래 state 전부', size: 8.5, color: '#888', anchor: 'start' });
+    const catA = F.box({ x: 410, y: 419, w: 80, h: 30, label: 'concat', sub: 'a_t … a_{t+K}', tone: 'white', size: 10.5 });
+    const catB = F.box({ x: 560, y: 419, w: 130, h: 30, label: 'concat (channel)', sub: 'B_t … B_{t+K}', tone: 'white', size: 10.5 });
+    const mlpA = F.box({ x: 410, y: 468, w: 60, h: 24, label: 'MLP', tone: 'green', size: 11 });
+    F.arrow([catA.bottom, mlpA.top]); F.shape({ x: 416, y: 445, text: '512', note: '(K+1)c' });
+    const conv = F.box({ x: 560, y: 468, w: 96, h: 24, label: 'Conv2D', tone: 'blue', size: 11 });
+    F.arrow([catB.bottom, conv.top]); F.shape({ x: 566, y: 445, text: '8×8×512', note: 'h×w×(K+1)c' });
+    const gap = F.box({ x: 560, y: 514, w: 120, h: 24, label: 'Global avg pool', tone: 'blue', size: 11 });
+    F.arrow([conv.bottom, gap.top]); F.shape({ x: 566, y: 491, text: '8×8×256', kind: 'est', note: 'h×w×c (코드)' });
+    const catS = F.box({ x: 485, y: 566, w: 80, h: 24, label: 'concat', tone: 'white', size: 10.5 });
+    F.arrow([mlpA.bottom, [410, 566], catS.left]);
+    F.chip({ x: 404, y: 522, tex: '\\mathbf a^i_{all}', anchor: 'r' }); F.shape({ x: 416, y: 550, text: '256' });
+    F.arrow([gap.bottom, [560, 566], catS.right]);
+    F.chip({ x: 566, y: 546, tex: '\\mathbf B_{pool}', anchor: 'l' }); F.shape({ x: 554, y: 546, text: '256', anchor: 'end' });
+    const head = F.box({ x: 485, y: 609, w: 110, h: 24, label: 'MLP head', tone: 'yellow', size: 11 });
+    F.arrow([catS.bottom, head.top]); F.shape({ x: 491, y: 588, text: '512', note: '2c' });
+    F.chip({ x: 552, y: 588, tex: '\\mathbf S^i' });
+    F.badge({ x: 406, y: 609, n: 5 });
+    F.arrow([head.bottom, [485, 650]]); F.shape({ x: 491, y: 640, text: '6', note: 'm = im 1 + sim 5' });
+    F.text({ x: 452, y: 660, text: 'Predicted rewards', size: 11 });
+    F.chip({ x: 562, y: 660, tex: '\\mathbf r_i=(r_{im},r_{sim})' });
+    F.arrow([[452, 669], [452, 690]], { color: 'blue', w: 1.8 });
+    F.text({ x: 460, y: 680, text: '추론 때만', size: 8.5, weight: 700, color: BLU, anchor: 'start' });
+    F.html({
+      x: 352, y: 692, w: 380, anchor: 'tl', cls: 'note', style: 'border-color:#2f5fb3;',
+      html: '<span class="bdg">(4)</span><span class="ttl">추론 때만: 후보마다 최종 reward → 가장 높은 후보 1개 → 8×3 궤적 출력</span><br>' +
+        '$i^*=\\arg\\max_i\\, r_{final,i}$ → $\\hat\\tau_{i^*}$ 출력. $r_{final}$ = imitation 1개 + simulation 5개의 가중 log 합<br>' +
+        '논문 식에는 앞에 −가 있지만 공개 코드는 − 없이 더한 뒤 argmax (WoTE_model.py:653, 730)',
+    });
+    F.note({
+      x: 352, y: 800, w: 380, tone: 'purple',
+      html: '<span class="ttl">(b)에서 공개 코드로 확인한 것</span><br>' +
+        '· $h=w=8$, $c=256$, world model = TransformerEncoder 2층 (본문 Sec 4.2는 "decoder layers")<br>' +
+        '· 기본 설정은 world model 1번 (0 s → 4 s). Table 5의 최고는 2번 (0 → 2 → 4 s)<br>' +
+        '· Reward: 코드는 $a_t$, $a_{t+1}$, $B_{pool}$을 한 번에 concat (768) → MLP → 256 → head 6개 (각 256 → 1)<br>' +
+        '· 미래 map 정답 = 로그의 4 s 뒤 다른 차량 + 후보 위치에 그린 ego box. 장면마다 무작위 anchor 1개, 마지막 step만<br>' +
+        '· Refinement 출력에 점수 head가 하나 더 있고 imitation loss (가중치 0.1)를 받는다',
+    });
+
+    // ───────── Training only ─────────
+    F.panel({ x: 754, y: 40, w: 336, h: 960, title: 'Training only — Supervision in BEV Space', tone: 'gray' });
+    F.thumb({ x: 768, y: 58, w: 64, h: 56, kind: 'bev', seed: 5 });
+    F.text({ x: 800, y: 124, text: 'GT map @T', size: 10 });
+    F.text({ x: 806, y: 137, text: '+ anchor τ (privileged)', size: 8.5, color: '#888' });
+    const sim = F.box({ x: 920, y: 86, w: 90, h: 30, label: 'Simulator', sub: 'nuPlan', tone: 'yellow', size: 11.5 });
+    F.arrow([[832, 86], sim.left]);
+    F.thumb({ x: 1008, y: 58, w: 64, h: 56, kind: 'bev', seed: 9 });
+    F.arrow([sim.right, [1008, 86]]);
+    F.text({ x: 1030, y: 124, text: 'Simulated map @T+k', size: 10 });
+    F.chip({ x: 1040, y: 144, tex: '\\mathbb B^*_{t+k}' });
+
+    const dec = F.box({ x: 840, y: 345, w: 124, h: 30, label: 'decode', sub: 'upsample + transposed conv', tone: 'blue', size: 11 });
+    F.arrow([[625, 345], dec.left], { color: 'red', dash: true }); F.shape({ x: 700, y: 336, text: '64×256', anchor: 'middle' });
+    const pm = F.box({ x: 960, y: 345, w: 76, h: 26, label: 'map 예측', tone: 'yellow', size: 10.5 });
+    F.arrow([dec.right, pm.left], { color: 'red' });
+    F.shape({ x: 934, y: 317, text: '128×256×8', note: 'H_s×W_s×L', anchor: 'end' });
+    F.chip({ x: 966, y: 317, tex: '\\mathbb B_{t+k}' });
+    const gm = F.box({ x: 1050, y: 345, w: 66, h: 26, label: 'map 정답', tone: 'gray', size: 10.5 });
+    F.arrow([pm.right, gm.left], { head: 'both' });
+    F.arrow([[1045, 158], [1045, gm.t]], { color: 'gray', dash: true });
+    F.chip({ x: 960, y: 377, tex: '\\mathcal L_{BEV}' });
+    F.text({ x: 960, y: 394, text: 'Focal Loss', size: 8.5, color: '#777' });
+    F.badge({ x: 1006, y: 377, n: 6 });
+    F.text({ x: 840, y: 374, text: '@T의 BEV state도 decode해', size: 8.5, color: '#888' });
+    F.text({ x: 840, y: 386, text: 'GT map @T로 supervise (Fig. 2)', size: 8.5, color: '#888' });
+
+    const ev = F.box({ x: 985, y: 470, w: 150, h: 30, label: 'Rule-based Evaluator', sub: 'NC · DAC · TTC · Comf · EP', tone: 'yellow', size: 11 });
+    F.arrow([[1045, gm.b], [1045, ev.t]], { color: 'gray', dash: true });
+
+    F.arrow([[612, 660], [790, 660]], { color: 'red' }); F.shape({ x: 690, y: 651, text: '256×6', note: 'N×m', anchor: 'middle' });
+    F.line([[790, 630], [790, 700]], { color: 'red' });
+    const ps = F.box({ x: 848, y: 630, w: 84, h: 26, label: 'r_{sim} 예측', tone: 'yellow', size: 10.5 });
+    const gs = F.box({ x: 1000, y: 630, w: 84, h: 26, label: 'r*_{sim} 정답', tone: 'gray', size: 10.5 });
+    F.arrow([[790, 630], ps.left], { color: 'red' }); F.arrow([ps.right, gs.left], { head: 'both' });
+    F.chip({ x: 924, y: 609, tex: '\\mathcal L^{sim}_{reward}' });
+    F.text({ x: 924, y: 644, text: 'BCE', size: 8.5, color: '#777' });
+    F.badge({ x: 972, y: 603, n: 7 });
+    F.arrow([[1000, ev.b], gs.top], { color: 'gray', dash: true }); F.shape({ x: 1006, y: 550, text: '256×5', note: 'N×5' });
+    const pi = F.box({ x: 848, y: 700, w: 84, h: 26, label: 'r_{im} 예측', tone: 'yellow', size: 10.5 });
+    const gi = F.box({ x: 1000, y: 700, w: 84, h: 26, label: 'r*_{im} 정답', tone: 'gray', size: 10.5 });
+    F.arrow([[790, 700], pi.left], { color: 'red' }); F.arrow([pi.right, gi.left], { head: 'both' });
+    F.chip({ x: 924, y: 679, tex: '\\mathcal L^{im}_{reward}' });
+    F.text({ x: 924, y: 714, text: 'CE', size: 8.5, color: '#777' });
+    F.badge({ x: 972, y: 673, n: 8 });
+    F.arrow([[1000, 762], gi.bottom], { color: 'gray', dash: true });
+    F.text({ x: 992, y: 738, text: 'softmax(−d_i)\nd_i = anchor τ_i 와 τ* 의 L2 거리', size: 8.5, color: '#777', anchor: 'end' });
+    F.text({ x: 985, y: 772, text: 'Expert trajectory', size: 11 });
+    F.chip({ x: 1052, y: 772, tex: '\\tau^*' });
+    F.text({ x: 848, y: 600, text: '예측 (student)', size: 9, color: '#777' });
+    F.text({ x: 1040, y: 600, text: '정답 (teacher)', size: 9, color: '#777' });
+
+    F.note({
+      x: 765, y: 806, w: 314,
+      html: '<span class="bdg">(10)</span><b>전체 loss</b><br>' +
+        '$\\mathcal L_{total}=\\mathcal L_{BEV}+\\mathcal L^{sim}_{reward}+\\mathcal L^{im}_{reward}+\\mathcal L_{traj}$<br>' +
+        '항 사이 가중치는 논문에 없다 (코드: map 10, 미래 map 0.1, 나머지 1)',
+    });
+    // ───────── 학습 때 vs 추론 때 ─────────
+    F.panel({ x: 342, y: 1028, w: 748, h: 348, title: '학습 때 vs 추론 때 — 같은 블록, 다른 흐름', tone: 'blue' });
+    const TD = 'padding:3px 6px;border-bottom:1px solid #cfd5e6;vertical-align:top;';
+    const row = (a, b, c) => `<tr><td style="${TD}font-weight:700;white-space:nowrap">${a}</td><td style="${TD}">${b}</td><td style="${TD}">${c}</td></tr>`;
+    F.html({
+      x: 352, y: 1036, w: 446, anchor: 'tl', cls: 'cmp',
+      html: '<table style="border-collapse:collapse;width:100%;font-size:10px;line-height:1.4;color:#333">' +
+        `<tr><th style="${TD}text-align:left">단계</th><th style="${TD}text-align:left;color:#c0392b">학습 때 (빨강)</th><th style="${TD}text-align:left;color:#2f5fb3">추론 때 (파랑)</th></tr>` +
+        row('BEV state', '센서 → BEV Encoder → $\\mathbf B_t$', '같음') +
+        row('Refinement', 'TE($\\tau$) → Refinement (BEV를 읽음) → $\\hat\\tau$<br>$\\hat\\tau$ ↔ $\\tau^*$ 비교 <span class="bdg">(9)</span>', '같은 계산으로 $\\hat\\tau$ 256개<br>비교 없음') +
+        row('World Model에<br>묻는 궤적', '<b>anchor</b> $\\tau$. 위에서 계산해 둔 TE($\\tau$)를 재사용. 정답이 anchor 좌표 기준이라서 (p.6)', '<b>refined</b> $\\hat\\tau$. 좌표를 TE에 한 번 더 넣어 벡터로') +
+        row('World Model', '후보 256개 병렬, K step', '같음') +
+        row('BEV decode', '$\\mathbf B_t$와 무작위 anchor 1개(코드)의 미래 state를 map으로 decode → 정답 map과 비교 <span class="bdg">(6)</span>', '없음') +
+        row('Reward Model', '$\\mathbf r$ (256×6) ↔ 정답 $\\mathbf r^*$ 비교 <span class="bdg">(7)</span><span class="bdg">(8)</span>', '$\\mathbf r$ (256×6) → 식 <span class="bdg">(4)</span>로 합침') +
+        row('출력', '없음. loss 합 <span class="bdg">(10)</span>으로 전체를 한 번에 학습', 'argmax → $\\hat\\tau_{i^*}$ 1개 (8×3)') +
+        row('Simulator ·<br>Evaluator', '학습 전에 anchor 256개의 점수·map을 미리 계산해 둔 것만 읽는다', '없음 (GT 장면이 필요해 쓸 수 없다)') +
+        '</table>',
+    });
+    F.legend({
+      x: 812, y: 1030, w: 270, pills: false,
+      chips: [
+        ['\\mathbf B_t', '현재 BEV state'], ['\\tau', 'trajectory anchors'],
+        ['\\hat\\tau', 'refined 궤적 (식 1)'], ['\\mathbf{TE}', 'trajectory encoder'],
+        ['\\mathbf a^i_t', '후보 i의 action embedding'], ['\\mathbf F_i', 'world model 입력 토큰'],
+        ['\\mathbf B^i_{t+k}', '후보 i의 미래 state'], ['\\mathbf B^i_{all},\\mathbf a^i_{all}', 'reward 입력 (식 5)'],
+        ['\\mathbf r_i', '예측 reward m개'], ['r_{im},r_{sim}', 'imitation / simulation'],
+        ['r_{final}', '선택용 reward (식 4)'], ['\\tau^*', 'expert 궤적'],
+        ['\\mathbb B_{t+k}', 'decode한 semantic map'], ['\\mathbb B^*_{t+k}', '시뮬레이터 map'],
+      ],
+    });
+  },
+
+  eqs: [
+    { n: 1, title: 'Trajectory refinement', src: 'p.3',
+      tex: '\\hat\\tau=\\tau+\\mathrm{MLP}\\big(\\mathrm{CrossAttention}(\\mathbf{TE}(\\tau),\\mathbf B,\\mathbf B)\\big)',
+      where: '(a) Trajectory Encoder TE → Trajectory Refinement → MLP head → ⊕', desc: 'anchor가 BEV state를 읽고 offset을 내어 자기 자신에 더한다. Q = TE(τ), K·V = B. 논문 식은 TE = MLP, CrossAttention 1번이고, 그림의 내부(self-attention, ego status, decoder 3층)는 공개 코드 기준.' },
+    { n: 2, title: 'World model (1 step)', src: 'p.3',
+      tex: '(\\mathbf B^i_{t+1},\\mathbf a^i_{t+1})=\\mathrm{WorldModel}(\\mathbf B_t,\\mathbf a^i_t)',
+      where: '(b) BEV World Model (transformer encoder)', desc: 'BEV 칸 hw개 + action 1개 토큰을 넣으면 같은 모양의 다음 시점 토큰이 나온다. 후보 i마다 따로.' },
+    { n: 3, title: 'Recurrent prediction', src: 'p.3',
+      tex: '(\\mathbf B^i_{t+K},\\mathbf a^i_{t+K})=\\mathrm{WorldModel}(\\mathbf B^i_{t+K-1},\\mathbf a^i_{t+K-1})',
+      where: '(b) 보라색 되돌림 화살표', desc: '출력을 다시 입력으로 넣어 K step. 같은 world model을 반복해서 쓴다.' },
+    { n: 4, title: 'Final reward', src: 'p.4',
+      tex: '\\begin{aligned}r_{final}=-\\Big(&w_1\\log r_{im}+w_2\\log r^{NC}_{sim}+w_3\\log r^{DAC}_{sim}\\\\&+w_4\\log\\big(5r^{TTC}_{sim}+2r^{Comf}_{sim}+5r^{EP}_{sim}\\big)\\Big)\\end{aligned}',
+      where: '(b) Predicted rewards 아래 추론 상자', desc: 'reward들을 log로 합쳐 후보 하나 선택. w = 0.1, 0.5, 0.5, 1.0 (p.6). 부호는 상자의 코드 메모 참고.' },
+    { n: 5, title: 'Reward model', src: 'p.4',
+      tex: '\\mathbf r_i=\\mathrm{RewardModel}(\\mathbf B^i_{all},\\mathbf a^i_{all})',
+      where: '(b) Reward Model 점선 상자', desc: '현재 + 미래 state를 channel로 이어 Conv → pooling, action들은 MLP, 둘을 이어 MLP head.' },
+    { n: 6, title: 'BEV map loss', src: 'p.5',
+      tex: '\\mathcal L_{BEV}=\\mathrm{FocalLoss}(\\mathbb B_{t+k},\\mathbb B^*_{t+k})',
+      where: 'Training only: map 예측 ↔ map 정답', desc: 'BEV state를 semantic map으로 decode한 것 vs 시뮬레이터 map. world model이 미래를 담게 하는 항.' },
+    { n: 7, title: 'Simulation reward loss', src: 'p.5',
+      tex: '\\mathcal L^{sim}_{reward}=\\mathrm{BCE}(r_{sim},r^*_{sim})',
+      where: 'Training only: r_sim 예측 ↔ 정답', desc: '지표 5개 × 후보 N개 칸마다 BCE. 정답은 rule-based evaluator 점수. [보충 설명] Hydra-MDP 식 (10)과 같다.' },
+    { n: 8, title: 'Imitation reward loss', src: 'p.5',
+      tex: '\\mathcal L^{im}_{reward}=\\mathrm{CrossEntropy}(r_{im},r^*_{im})',
+      where: 'Training only: r_im 예측 ↔ 정답', desc: '정답은 anchor와 expert 궤적 거리의 softmax. 후보끼리 경쟁. [보충 설명] Hydra-MDP 식 (8)(9)와 같다.' },
+    { n: 9, title: 'Trajectory loss', src: 'p.5',
+      tex: '\\mathcal L_{traj}=|\\hat\\tau_i-\\tau^*|',
+      where: '(a) Refined trajectories ↔ τ*', desc: 'expert에 가장 가까운 anchor i 하나의 refined 궤적만 L1 (winner-take-all).' },
+    { n: 10, title: 'Total loss', src: 'p.5',
+      tex: '\\mathcal L_{total}=\\mathcal L_{BEV}+\\mathcal L^{sim}_{reward}+\\mathcal L^{im}_{reward}+\\mathcal L_{traj}',
+      where: 'Training only 패널 아래 상자', desc: '네 항의 합.' },
+  ],
+});
+
+</script>
+</body>
+</html>

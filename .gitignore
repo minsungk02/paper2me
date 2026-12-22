@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+# 저장소 안에서 스킬을 돌렸을 때 생기는 논문과 결과물 (견본만 예외)
+*.pdf
+translation.html
+translation.md
+extracted/
+figures/
+!tests/ko-sample/translation.md
+!demo/mixtral-src/translation.md
+!tests/ko-sample/extracted/
+tests/ko-sample/extracted/index.json
+plugins/*/skills/*/examples/*.html

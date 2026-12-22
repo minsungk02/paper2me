@@ -1,0 +1,17 @@
+{
+  "name": "paper2me",
+  "description": "논문을 더 읽기 쉽게 만드는 Claude Code 스킬 모음 · Claude Code skills that make research papers easier to read",
+  "owner": { "name": "minsungk02" },
+  "plugins": [
+    {
+      "name": "paper2arch",
+      "source": "./plugins/paper2arch",
+      "description": "Paper PDF → one-page architecture diagram with tensor shapes and every equation (Korean / English)"
+    },
+    {
+      "name": "paper2ko",
+      "source": "./plugins/paper2ko",
+      "description": "영어 논문 PDF 전체를 한국어로 번역 → 그림·수식·표·필기 도구가 든 HTML 한 파일 (한국어 전용)"
+    }
+  ]
+}

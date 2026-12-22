@@ -1,0 +1,91 @@
+/* paper2arch 공용 스타일. 색 이름은 reference/visual-grammar.md의 tone 표와 같다. */
+:root {
+  --ink: #222; --muted: #777; --faint: #999;
+  --shape: #2f5fb3;          /* 논문 근거 shape (파랑 굵게) */
+  --est: #8a8a8a;            /* 추정 shape (회색 기울임) */
+  --sym: #5b3fc4;            /* 논문 기호 chip */
+  --sym-line: #9d89e0;
+  --where: #5b3fc4;
+  --badge: #1f1f1f;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #fff; color: var(--ink);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+}
+.page { padding: 20px 20px 40px; }
+.page > header h1 { font-size: 19px; margin: 0 0 4px; font-weight: 700; }
+.page > header p { font-size: 11px; color: var(--muted); margin: 0 0 14px; }
+.scroll { overflow-x: auto; }
+.stage { position: relative; margin: 0 auto; }
+.stage svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.stage .ov { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.ov > * { position: absolute; pointer-events: auto; }
+.ov .c { transform: translate(-50%, -50%); }
+.ov .l { transform: translate(0, -50%); }
+.ov .r { transform: translate(-100%, -50%); }
+
+/* 논문 기호 chip: 보라 테두리 + KaTeX */
+.chip {
+  display: inline-block; white-space: nowrap; line-height: 1;
+  border: 1.2px solid var(--sym-line); border-radius: 5px; background: #fff;
+  padding: 2px 4px; color: var(--sym); font-size: 11px;
+}
+.chip .katex { font-size: 1.05em; }
+.tx { white-space: nowrap; font-size: 11px; line-height: 1.25; }
+
+/* 점선 메모 상자 (loss, 추론 등) */
+.note {
+  border: 1.4px dashed #8a8fb8; border-radius: 9px; background: rgba(255,255,255,.75);
+  padding: 6px 9px; font-size: 10.5px; line-height: 1.45; color: #333;
+}
+.note.purple { border-color: var(--sym-line); color: #3d2a99; }
+.note .ttl { font-weight: 700; }
+.note .katex { font-size: 1.02em; color: var(--sym); }
+.plain { font-size: 10px; line-height: 1.5; color: var(--muted); }
+.plain b { color: var(--ink); }
+
+.bdg {
+  display: inline-block; background: var(--badge); color: #fff; border-radius: 6px;
+  font-size: 10px; font-weight: 700; padding: 2px 5px; line-height: 1.2; margin-right: 3px;
+}
+
+/* 범례 */
+.legend { font-size: 10.5px; line-height: 1.35; color: #333; }
+.legend h4 { font-size: 11.5px; margin: 12px 0 6px; }
+.legend .pills div { margin: 4px 0; }
+.pill { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 10px; margin-right: 6px; border: 1.2px solid; }
+.pill.frozen { background: #d8ecfb; border-color: #5aa0d8; color: #2d6fa8; }
+.pill.tunable { background: #fde0d2; border-color: #e07a50; color: #c0552a; }
+.legend .grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 3px; }
+.legend .grid2 b { color: var(--shape); }
+.legend .est { color: var(--est); font-style: italic; }
+.legend .sw { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; border: 1px solid #c97a45; background: #f0a070; }
+.legend .notes { color: var(--muted); margin-top: 8px; }
+.legend .notes div { margin: 2px 0; }
+.legend .chips { display: grid; grid-template-columns: auto 1fr auto 1fr; column-gap: 6px; row-gap: 5px; align-items: center; }
+.legend .chips .chip { justify-self: start; }
+
+/* 수식 카드 */
+.eqs h2 { font-size: 15px; margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 1.5px solid #333; }
+.eqgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 760px) { .eqgrid { grid-template-columns: 1fr; } }
+.card { border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px 9px; min-width: 0; }
+.card .hd { font-size: 12px; font-weight: 700; }
+.card .math { overflow-x: auto; padding: 4px 0; font-size: 13px; }
+.card .where { font-size: 10.5px; font-weight: 700; color: var(--where); margin-top: 2px; }
+.card .desc { font-size: 10.5px; color: #555; margin-top: 3px; }
+.card .src { font-size: 9.5px; color: var(--faint); float: right; font-weight: 400; }
+.status { margin-top: 18px; font-size: 10px; color: var(--faint); }
+.status.bad { color: #c0392b; font-weight: 700; }
+
+/* 확대 표식 (문장 안): F.mark와 같은 주황 원 */
+.mk {
+  display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 9px;
+  background: #e8842c; color: #fff; font-weight: 700; font-size: 10.5px; text-align: center;
+}
+/* 한 줄 범례 (F.legendRow) */
+.lgrow {
+  display: flex; flex-wrap: wrap; column-gap: 15px; align-items: center;
+  white-space: normal; font-size: 10px; line-height: 2; color: #444;
+}

@@ -1,0 +1,10 @@
+{
+  "name": "paper2arch",
+  "version": "0.1.0",
+  "description": "Paper PDF → one-page architecture diagram with tensor shapes and every equation (Korean / English)",
+  "author": { "name": "minsungk02" },
+  "homepage": "https://github.com/minsungk02/paper2me",
+  "repository": "https://github.com/minsungk02/paper2me",
+  "license": "MIT",
+  "keywords": ["paper", "architecture", "diagram", "equations", "korean"]
+}

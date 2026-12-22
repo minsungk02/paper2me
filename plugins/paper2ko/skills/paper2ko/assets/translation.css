@@ -1,0 +1,66 @@
+@page { size: A4; margin: 18mm 16mm; }
+:root { --fg:#1a1a1a; --muted:#666; --line:#d8d8d8; --accent:#1f4e79; --bg:#fff; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-size: 11pt; line-height: 1.75; word-break: keep-all; overflow-wrap: break-word;
+}
+main { max-width: 800px; margin: 0 auto; padding: 32px 20px 96px; }
+h1 { font-size: 20pt; line-height: 1.35; text-align: center; margin: 0 0 6px; color: var(--accent); }
+.subtitle { text-align: center; font-size: 10pt; color: var(--muted); margin-bottom: 18px; }
+.authors { text-align: center; font-size: 10.5pt; margin: 0 0 4px; }
+.affil { text-align: center; font-size: 9.5pt; color: var(--muted); margin: 0 0 24px; }
+h2 { font-size: 14.5pt; margin: 30px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); color: var(--accent); break-after: avoid; }
+h3 { font-size: 12pt; margin: 22px 0 6px; break-after: avoid; }
+h4 { font-size: 11pt; margin: 16px 0 4px; break-after: avoid; }
+p { margin: 0 0 10px; text-align: justify; }
+a { color: var(--accent); }
+code { font-size: 0.92em; background: #f1f3f5; padding: 1px 4px; border-radius: 3px; }
+pre { background: #f1f3f5; border-radius: 4px; padding: 10px 12px; margin: 0 0 12px; font-size: 9pt; line-height: 1.5; white-space: pre-wrap; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+.abstract { background: #f4f7fa; border-left: 4px solid var(--accent); padding: 10px 16px; margin: 0 0 12px; }
+.abstract h2 { border: 0; margin: 0 0 4px; padding: 0; font-size: 12.5pt; }
+.abstract p:last-child { margin: 0; }
+.num { white-space: nowrap; }
+.en { color: var(--muted); font-size: 0.92em; font-weight: normal; }
+
+/* 수식: KaTeX가 그리기 전(또는 인터넷이 없을 때)에는 LaTeX 원문이 보인다 */
+.eq, figure, .tablewrap { break-inside: avoid; page-break-inside: avoid; }
+.eq { margin: 10px 0 14px; text-align: center; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.eq:not(.done), .math:not(.done) { font-family: Menlo, Consolas, monospace; font-size: 0.85em; color: #555; white-space: pre-wrap; }
+.eq .katex-display { margin: 0; }
+.katex { font-size: 1.05em; }
+.math.katex-error, .eq.katex-error { color: #c0392b; }
+
+figure { margin: 16px 0; text-align: center; }
+figure img, .tablewrap img { max-width: 100%; height: auto; border: 1px solid var(--line); }
+figure img + img { margin-top: 6px; }
+figcaption, .cap { font-size: 9.5pt; color: #333; text-align: left; margin-top: 6px; line-height: 1.6; }
+.tablewrap { margin: 16px 0; overflow-x: auto; }
+.tablewrap .cap { margin: 0 0 6px; }
+.tablewrap table + .cap, .tablewrap img + .cap { margin: 6px 0 0; }
+table { border-collapse: collapse; width: 100%; font-size: 8.6pt; line-height: 1.35; }
+th, td { border: 1px solid #bbb; padding: 3px 5px; text-align: center; white-space: nowrap; }
+th { background: #eaf0f6; }
+td:first-child, th:first-child { text-align: left; }
+tr.ours td { background: #fff7e0; }
+ol, ul { margin: 0 0 10px; padding-left: 1.6em; }
+li { margin-bottom: 4px; }
+
+.tn { font-size: 0.72em; }
+.tn a { text-decoration: none; }
+.note { font-size: 9.5pt; color: var(--muted); border-top: 1px dashed var(--line); margin-top: 28px; padding-top: 10px; }
+.note ol { margin-top: 6px; }
+.note p { text-align: left; }
+.refs { font-size: 9pt; line-height: 1.5; color: #333; }
+.refs p { text-align: left; margin-bottom: 5px; }
+.missing { color: #c0392b; font-size: 9.5pt; }
+
+@media print {
+  main { max-width: none; padding: 0; }
+  body { font-size: 10.5pt; }
+  a { color: inherit; text-decoration: none; }
+}

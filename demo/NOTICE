@@ -1,0 +1,29 @@
+이 폴더와 plugins/paper2arch/skills/paper2arch/examples/의 시트는 아래 논문을 바탕으로 만들었다. 저장소의 MIT 라이선스는 이 논문 내용에 적용되지 않는다.
+The sheets in this folder and in plugins/paper2arch/skills/paper2arch/examples/ are based on the papers below. The MIT license of this repository does not cover the papers' content.
+
+DETR (detr.*, img/banner.png)
+  Nicolas Carion, Francisco Massa, Gabriel Synnaeve, Nicolas Usunier, Alexander Kirillov, Sergey Zagoruyko.
+  "End-to-End Object Detection with Transformers", 2020. https://arxiv.org/abs/2005.12872
+  License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  Changes: figures redrawn, tensor shapes, block internals and explanations added.
+  img/detr-fig2.png and img/banner.png show part of the paper's original Figure 2, without the seagull photo in that figure.
+  Photos (img/detr-fig5-*, also inside the sheets and img/banner.png): cropped from Figure 5 of the paper. The paper credits the base picture as a public domain photo:
+  https://www.piqsels.com/en/public-domain-photo-jzlwu
+
+Mixtral (mixtral.*, img/pipeline.gif)
+  Albert Q. Jiang, Alexandre Sablayrolles, Antoine Roux, Arthur Mensch, et al.
+  "Mixtral of Experts", 2024. https://arxiv.org/abs/2401.04088
+  License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Changes: Figure 1 redrawn, tensor shapes, zoomed-in views, made-up numbers and explanations added.
+  mixtral.translation.* is an unofficial Korean translation of the whole paper (references omitted, translator's notes added). Its figures are taken from the paper. Figure 6, a screenshot of the LMSYS Chatbot Arena leaderboard, is replaced by a table.
+  mixtral-src/ holds the text and figures it is built from.
+  img/pipeline.gif shows pages of the paper, the redrawn Figure 1 and part of the Korean translation.
+
+WoTE (wote.*, examples/wote.fig.js)
+  Yingyan Li, Yuqi Wang, Yang Liu, Jiawei He, Lue Fan, Zhaoxiang Zhang.
+  "End-to-End Driving with Online Trajectory Evaluation via BEV World Model", 2025. https://arxiv.org/abs/2504.01941
+  License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Changes: Figure 2 redrawn, tensor shapes, block internals and Korean explanations added.
+
+EchoMatch (examples/toy-dual.fig.js)
+  A made-up model written for this repository. Not a real paper.
