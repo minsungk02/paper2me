@@ -15,7 +15,7 @@ jobs:
           - { name: windows-chrome, os: windows-2025 }
           - { name: windows-edge, os: windows-2025, browser: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' }
           - { name: ubuntu, os: ubuntu-24.04 }
-          - { name: macos, os: macos-26 }
+          # macOS는 올리기 전에 Mac에서 tests/smoke.sh를 직접 돌린다. GitHub의 Mac은 배정을 못 받아 취소될 때가 많다
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
