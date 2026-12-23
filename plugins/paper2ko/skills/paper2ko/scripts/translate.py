@@ -579,7 +579,8 @@ def find_browser():   # paper2arch의 build.py에도 같은 함수가 있다 (�
 def katex_check(out):
     browser = find_browser()
     if not browser:
-        return None, "Chrome·Edge·Chromium이 없어 수식 렌더링 점검을 건너뜀 (브라우저로 열어 빨간 글자로 남은 수식이 없는지 확인)"
+        env = os.environ.get("PAPER2ME_BROWSER")
+        return None, (f"PAPER2ME_BROWSER={env}을(를) 실행할 수 없어" if env else "Chrome·Edge·Chromium이 없어") + " 수식 렌더링 점검을 건너뜀 (브라우저로 열어 빨간 글자로 남은 수식이 없는지 확인)"
     try:
         r = subprocess.run([browser, "--headless=new", "--disable-gpu", "--virtual-time-budget=9000", "--dump-dom",
                             out.resolve().as_uri()], capture_output=True, encoding="utf-8", errors="replace", timeout=60)

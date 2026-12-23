@@ -72,8 +72,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" "<논문 폴더>/figures/arch-she
 - 자동 점검: 제목 형식, KaTeX 오류 0, 모든 식 카드에 그림 배지(또는 `where`에 `그림에 없음` / `Not in the figure`), 카드 없는 배지 0, 그림 밖으로 나간 것 0, 내장되지 않은 이미지 0, 영어 시트에 한글 0.
 - 스크린샷을 Read로 열어 겹침·잘림·선이 글자를 지나가는지 본다(작아서 안 보이면 `build.py --zoom <x,y,너비,높이> "<임시 폴더>/arch.png"`로 그 부분만 잘라서 본다). 고치고 다시 빌드.
 - visual-grammar.md 14절 점검표를 본다. 식·수치·쪽 번호는 PDF 해당 쪽을 다시 보고 대조한다. 자동 점검은 내용이 논문과 맞는지 보지 못한다.
-- `shot FAIL`이 `/tmp` 아래 경로로 나오면(Ubuntu의 snap Chromium은 그곳에 저장하지 못한다) `--shot`을 논문 폴더의 `figures/arch.check.png`로 주고, 다 본 뒤 그 파일을 지운다.
 - `result UNCHECKED`는 브라우저나 인터넷(KaTeX CDN)이 없거나 브라우저가 멈춰서 점검하지 못한 것이다. 이유는 바로 윗줄에 나온다. 통과로 보지 말고, 고칠 수 없으면 사용자에게 브라우저로 열어 맨 아래 점검 줄을 봐 달라고 말한다.
+- `Running as root without --no-sandbox`가 나오면(root로 도는 컨테이너) 브라우저의 보호 기능을 끄는 일이니 사용자에게 먼저 묻는다. 허락하면 `exec <브라우저 경로> --no-sandbox "$@"` 한 줄을 넣은 셸 스크립트를 만들어 실행 권한을 주고, 환경변수 `PAPER2ME_BROWSER`에 그 경로를 넣어 다시 돌린다.
 - `the drawing code stopped with an error`는 fig.js의 문법·실행 오류다. 아래에 나온 오류 문구를 보고 고친다.
 
 ## 4. 마무리

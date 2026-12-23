@@ -7,7 +7,7 @@
   python3 build.py --zoom <x,y,너비,높이> <스크린샷.png>               # 스크린샷의 한 부분만 <이름>.zoom.png로
 점검 결과는 그림 아래 점검 줄과 같다: 제목 형식, KaTeX 오류, 배지 없는 식, 카드 없는 배지, 그림 밖으로 나간 것, 내장되지 않은 이미지, 영어 시트에 남은 한글.
 마지막 줄: result OK(0) | FIX NEEDED(1, 시트를 고친다) | UNCHECKED(2, 브라우저나 인터넷이 없어 점검하지 못함).
-브라우저는 Chrome, Edge, Chromium 순서로 찾는다. 다른 것을 쓰려면 환경변수 PAPER2ME_BROWSER에 실행 파일 경로를 넣는다.
+브라우저는 Chrome, Edge, Chromium 순서로 찾는다. 다른 것을 쓰려면 환경변수 PAPER2ME_BROWSER에 실행 파일 경로를 넣는다(옵션이 더 필요하면 그 옵션을 넣은 셸 스크립트의 경로).
 """
 from __future__ import annotations
 
@@ -117,11 +117,20 @@ def check(browser: str, fig: Path, out: Path, shot: Path | None) -> str:
     url = out.resolve().as_uri()
     shot = Path(os.path.abspath(shot or Path(tempfile.gettempdir()) / "paper2arch" / (out.stem + ".png")))   # Windows Chrome은 상대 경로를 제 폴더에서 찾는다
     shot.parent.mkdir(parents=True, exist_ok=True)
+    shot.unlink(missing_ok=True)   # 전에 찍은 그림을 새 그림으로 착각하지 않게
+    raw = Path(os.path.abspath(out.with_name(out.stem + ".raw.png")))   # snap Chromium은 /tmp에 쓰지 못하므로 HTML 옆에 찍고 옮긴다
+    try:
+        return read_check(browser, fig, url, raw, shot)
+    finally:
+        raw.unlink(missing_ok=True)
+
+
+def read_check(browser: str, fig: Path, url: str, raw: Path, shot: Path) -> str:
     m = re.search(r"\bW:\s*(\d+)", fig.read_text(encoding="utf-8"))
     win_w, win_h = (int(m.group(1)) if m else 1100) + 60, 6000   # 넉넉히 찍고 아래 빈 곳을 자른다
     for _ in range(3):   # 보통 한 번. 폭을 잘못 짐작했거나 아주 긴 시트면 맞는 크기로 다시 찍는다
-        shot.unlink(missing_ok=True)   # 전에 찍은 그림을 새 그림으로 착각하지 않게
-        r = chrome(browser, url, win_w, win_h, shot)
+        raw.unlink(missing_ok=True)
+        r = chrome(browser, url, win_w, win_h, raw)
         if not r.stdout.strip():
             print(f"check  FAIL: the browser printed nothing (exit {r.returncode})  {browser}")
             print(*("       " + line[:300] for line in r.stderr.strip().splitlines()[-3:]), sep="\n")
@@ -145,10 +154,11 @@ def check(browser: str, fig: Path, out: Path, shot: Path | None) -> str:
     if fig.name.endswith(".en.fig.js") and attrs["lang"] != "en":
         print("lang   FAIL: the file name ends with .en.fig.js but render() has no lang: 'en'")
         ok = False
-    if shot.is_file():
-        w, h = crop(shot, shot, 0, 0, w, h)
+    if raw.is_file():
+        w, h = crop(raw, shot, 0, 0, w, h)
     else:
-        print(f"shot   FAIL: the browser did not write {shot} (use a .png path in a writable folder)")
+        print(f"shot   FAIL: the browser did not write {raw}")
+        print(*("       " + line[:300] for line in r.stderr.strip().splitlines()[-3:]), sep="\n")
         return "UNCHECKED"
     print(f"shot   {shot}  ({w}×{h})  <- open it and look for overlaps and clipping")
     return "OK" if ok else "FIX NEEDED"
@@ -175,7 +185,8 @@ def main() -> None:
         return
     browser = find_browser()
     if not browser:
-        print("check  no Chrome, Edge or Chromium found: open the HTML in a browser and read the check line at the bottom")
+        env = os.environ.get("PAPER2ME_BROWSER")
+        print((f"check  cannot run PAPER2ME_BROWSER={env}" if env else "check  no Chrome, Edge or Chromium found") + ": open the HTML in a browser and read the check line at the bottom")
         result = "UNCHECKED"
     else:
         try:

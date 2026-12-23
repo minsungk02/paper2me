@@ -43,7 +43,7 @@ def find_mineru():
     home = Path.home()
     places = [home / ".local/bin/mineru-kit", home / ".local/bin/mineru-kit.exe"]
     for d in ("micromamba", "miniforge3", "miniconda3", "anaconda3", ".conda"):
-        places += sorted((home / d / "envs").glob("*/bin/mineru-kit"))
+        places += sorted([*(home / d / "envs").glob("*/bin/mineru-kit"), *(home / d / "envs").glob("*/Scripts/mineru-kit.exe")])
     return shutil.which("mineru-kit") or next((str(p) for p in places if p.exists()), None)
 
 
