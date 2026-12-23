@@ -32,6 +32,8 @@ from extract import CAP_NO, build_index, check_same_paper, paper_folder, show  #
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist"
+# PDF에만 쓴다. Mac의 기본 글꼴은 PDF에 100여 조각으로 나뉘어 들어가, 미리보기 같은 프로그램에서 한글 검색과 복사가 끊긴다
+PDF_FONT = "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.2.8"
 
 HEAD = re.compile(r"^(#{1,4})\s+(.+?)\s*#*$")
 IMG_LINE = re.compile(r"^!\[([^\]]*)\]\(<?([^)>]+?)>?\)$")
@@ -375,6 +377,17 @@ __NOTES__
   });
 })();
 </script>
+<script id="fit-script">
+// 종이에서는 옆으로 밀 수 없으므로, A4 본문(670px)보다 넓은 표와 식을 얼마나 줄일지 재 둔다 (translation.css의 --fit)
+document.fonts.ready.then(function () {
+  document.querySelectorAll('.tablewrap, .eq').forEach(function (el) {
+    el.style.width = 0;
+    var need = el.scrollWidth;
+    el.style.width = '';
+    if (need > 670) el.style.setProperty('--fit', (670 / need).toFixed(3));
+  });
+});
+</script>
 <script id="anno-script">
 __ANNO__
 </script>
@@ -625,8 +638,9 @@ def katex_check(out, pdf=None):
     errors = [html.unescape(t) for t in re.findall(r'class="(?:math|eq) katex-error" data-tex="[^"]*" title="([^"]*)"', dom)]
     if total_n and not done:
         return None, f"수식 {total_n}개가 하나도 그려지지 않음 (KaTeX CDN을 받지 못함: 인터넷 연결 확인)"
+    fit = len(re.findall(r'style="[^"]*--fit:', dom))
     return (not errors and done == total_n,
-            f"수식 {total_n}개 중 렌더링 {done}개, KaTeX 오류 {len(errors)}개" + "".join(f"\n      - {e[:160]}" for e in errors[:10]))
+            f"수식 {total_n}개 중 렌더링 {done}개, KaTeX 오류 {len(errors)}개" + (f", 종이 폭에 맞춰 줄인 표·식 {fit}개" if fit and pdf else "") + "".join(f"\n      - {e[:160]}" for e in errors[:10]))
 
 
 def make_pdf(folder, out):
@@ -639,8 +653,11 @@ def make_pdf(folder, out):
         name += "-ko"   # 원문 PDF의 이름이 같으면 원문을 덮지 않는다
     pdf = folder / f"{name}.pdf"
     with tempfile.TemporaryDirectory(prefix="translate-", dir=folder) as tmp:
-        new = Path(tmp) / "new.pdf"
-        ok, msg = katex_check(out, new)
+        new, page = Path(tmp) / "new.pdf", Path(tmp) / "page.html"
+        links = "".join(f'<link rel="stylesheet" href="{PDF_FONT}/{w}.css">' for w in (400, 700))
+        page.write_bytes(out.read_text(encoding="utf-8").replace("<style>", links + "\n<style>", 1)
+                         .replace('font-family: "Apple SD', 'font-family: "IBM Plex Sans KR", "Apple SD', 1).encode("utf-8"))
+        ok, msg = katex_check(page, new)
         if ok is None or not new.is_file():   # 수식이 그려지지 않은 PDF는 남기지 않는다
             if ok is not None:
                 msg = f"브라우저가 PDF 파일을 쓰지 못함 ({msg})"

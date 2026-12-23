@@ -63,4 +63,6 @@ li { margin-bottom: 4px; }
   main { max-width: none; padding: 0; }
   body { font-size: 10.5pt; }
   a { color: inherit; text-decoration: none; }
+  .tablewrap, .eq { overflow: visible; }
+  .tablewrap table, .eq .katex-display { zoom: var(--fit, 1); }   /* 값은 translate.py의 fit-script가 잰다 */
 }

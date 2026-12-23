@@ -28,7 +28,7 @@
   <tr><td>Intel Mac, macOS 13 이하, Windows ARM (Snapdragon)</td><td><b>안 됩니다.</b> MinerU가 지원하지 않습니다</td></tr>
 </table>
 
-어디까지 시험했는지는 [첫 화면](../../README.md#설치)에 있습니다. 결과 HTML은 수식을 그릴 때 인터넷(KaTeX CDN)을 씁니다.
+어디까지 시험했는지는 [첫 화면](../../README.md#설치)에 있습니다. 결과 HTML은 수식을 그릴 때, PDF는 만들 때 인터넷(수식과 글꼴 CDN)을 씁니다.
 
 ## 설치
 
