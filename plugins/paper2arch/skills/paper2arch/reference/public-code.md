@@ -38,7 +38,8 @@
 
 ## 4. 시트에 적기
 - 그림의 값: `shape({ text: '64×256', kind: 'code', src: 'config.py:24 · model.py:56' })`. `box`와 `transformer`의 `self`·`cross`·`ffn`도 `kind`·`src`를 받는다.
-  - 층 수(`rep`)가 코드 값이면 `repKind: 'code', repSrc: 'default.py:75'`를 함께 준다. 계산·추정이면 `repKind: 'est'`.
+  - 층 수(`rep`)가 코드 값이면 `repKind: 'code', repSrc: 'default.py:75'`를 함께 준다. 계산·추정이면 `repKind: 'est'`, 논문에 적힌 값이면 `repKind: 'paper'`.
+  - `box`·`transformer`의 `kind`와 `repKind`는 빼면 출처 표시가 붙지 않는다(`shape`만 기본이 논문 값이다).
   - `cross`의 `kind`는 `sub`와 `q`에 함께 걸린다. 둘의 출처가 다르면 `q: false`로 빼고 `shape`로 따로 적는다.
 - 글 속의 값(범례, 메모, 표): `<span class="code" title="config.py:24">8×8</span>`
 - 저장소: `render({ code: { url: 'https://github.com/…', commit: '298957c' } })`. 부제 아래에 세 가지 표시의 뜻과 저장소가 저절로 나온다. 부제나 범례에 되풀이하지 않는다. 폴더에 있던 코드라 주소나 commit을 알 수 없으면 `url`에 폴더 이름, `commit`에 `알 수 없음`(영어 `unknown`)을 쓴다.

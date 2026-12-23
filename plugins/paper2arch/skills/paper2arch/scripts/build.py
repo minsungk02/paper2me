@@ -5,7 +5,8 @@
   python3 build.py <폴더>/figures/arch-sheet.fig.js                    # → arch-sheet.html
   python3 build.py <fig.js> --check [--shot out.png]                  # + 점검·스크린샷
   python3 build.py --zoom <x,y,너비,높이> <스크린샷.png>               # 스크린샷의 한 부분만 <이름>.zoom.png로
-점검 결과는 그림 아래 점검 줄과 같다: 제목 형식, KaTeX 오류, 배지 없는 식, 카드 없는 배지, 그림 밖으로 나간 것, 내장되지 않은 이미지, 영어 시트에 남은 한글.
+점검 결과는 그림 아래 점검 줄과 같다: 제목 형식, KaTeX 오류, 배지 없는 식, 카드 없는 배지, 그림 밖으로 나간 것, 카드보다 긴 식,
+내장되지 않은 이미지, 영어 시트에 남은 한글, 저장소나 출처(파일:줄)가 빠진 코드 값.
 마지막 줄: result OK(0) | FIX NEEDED(1, 시트를 고친다) | UNCHECKED(2, 브라우저나 인터넷이 없어 점검하지 못함).
 브라우저는 Chrome, Edge, Chromium 순서로 찾는다. 다른 것을 쓰려면 환경변수 PAPER2ME_BROWSER에 실행 파일 경로를 넣는다(옵션이 더 필요하면 그 옵션을 넣은 셸 스크립트의 경로).
 """

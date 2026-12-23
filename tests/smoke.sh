@@ -137,9 +137,10 @@ expect_ko ko-english "번역하지 않은 영어 글이 남음" &
 expect_ko ko-open-table "표가 닫히지 않아" &
 wait
 # HTML과 PDF 만들기: 필기한 HTML과 PDF가 있으면 남긴다. 이 폴더에 생긴 번역본 PDF를 논문으로 잘못 세면 아래 검사들이 실패한다
-echo '필기' > "$T/ko/ko-ok/translation_EchoMatch.pdf"
+# macOS 미리보기 쪽(PDFKit)처럼 Producer는 그대로 두고 다시 저장한 PDF. 파일 머리만 다르다
+printf '%%PDF-1.3\n%%%%\n1 0 obj <</Producer (Skia/PDF m159)>> endobj\n%%%%EOF\n' > "$T/ko/ko-ok/translation_EchoMatch.pdf"
 echo '<script type="application/json" id="anno-data">{}</script>' >> "$T/ko/ko-ok/translation.html"
-$PY "$KO/translate.py" "$T/ko/ko-ok" --no-open > "$T/pdf.log" 2>&1
+for _ in 1 2; do $PY "$KO/translate.py" "$T/ko/ko-ok" --no-open; done > "$T/pdf.log" 2>&1   # 두 번 만들어도 필기 없는 것은 쌓이지 않는다
 $PY - "$T/ko/ko-ok" <<'P' && ok "ko PDF" || { bad "ko PDF"; cat "$T/pdf.log"; }
 import re, sys
 from pathlib import Path

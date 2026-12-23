@@ -21,6 +21,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote
@@ -381,12 +383,25 @@ __ANNO__
 """
 
 
-def keep_annotated(path, stem, annotated):
-    """필기가 든 파일은 덮어쓰지 않고 이름을 바꿔 남긴다."""
-    if path.exists() and annotated(path.read_bytes()):
-        keep = next(p for n in range(1, 1000) if not (p := path.with_name(f"{stem} (필기{'' if n == 1 else f' {n}'}){path.suffix}")).exists())
-        path.rename(keep)
-        print(f"[translate] 필기가 든 파일은 남겨 둠: {show(keep)}")
+def free_name(path, word):
+    """아직 없는 이름: '이름 (word).pdf', 있으면 '이름 (word 2).pdf'…"""
+    names = (path.with_name(f"{path.stem} ({word}{'' if n == 1 else f' {n}'}){path.suffix}") for n in range(1, 1000))
+    return next(p for p in names if not p.exists())
+
+
+def keep_annotated(path, annotated):
+    """필기가 든 파일은 덮어쓰지 않고 이름을 바꿔 남긴다. 남긴 경로(없으면 None)를 돌려준다."""
+    if not (path.exists() and annotated(path.read_bytes())):
+        return None
+    keep = free_name(path, "필기")
+    path.rename(keep)
+    print(f"[translate] 필기가 든 파일은 남겨 둠: {show(keep)}")
+    return keep
+
+
+def html_annotated(d):
+    """도구 막대의 "HTML 저장"은 필기가 없어도 빈 목록을 넣는다."""
+    return b'id="anno-data"' in d and not re.search(rb'id="anno-data">\{"updated":\d+,"items":\[\]\}</script>', d)
 
 
 def build(folder):
@@ -410,7 +425,10 @@ def build(folder):
             header.append(f'<p class="{key}">{html.escape(meta[key])}</p>')
     body = page.body(blocks)
     out = folder / "translation.html"
-    keep_annotated(out, "translation", lambda d: b'id="anno-data"' in d)   # 도구 막대의 "HTML 저장"이 넣는 필기
+    keep = keep_annotated(out, html_annotated)
+    if keep:   # 브라우저는 필기를 제목별로 저장한다. 제목이 같으면 새 파일에서 지운 필기가 남긴 파일에서도 사라진다
+        tail = html.escape(keep.stem[len(out.stem):])
+        keep.write_bytes(keep.read_bytes().replace(b"</title>", f"{tail}</title>".encode("utf-8"), 1))
     text = (PAGE.replace("__TITLE__", html.escape(f"{short} 전체 번역"))
                    .replace("__KATEX__", KATEX)
                    .replace("__CSS__", (ASSETS / "translation.css").read_text(encoding="utf-8").strip())
@@ -614,22 +632,30 @@ def katex_check(out, pdf=None):
 def make_pdf(folder, out):
     """translation.html → translation_<약칭>.pdf. Zotero나 Goodnotes에 넣어도 어느 논문인지 알 수 있게 이름에 약칭을 넣는다."""
     meta, _ = split_front((folder / "translation.md").read_text(encoding="utf-8"))
-    name = re.sub(r'[\\/:*?"<>|$]+', "-", meta.get("short") or folder.name).strip()[:60]
-    pdf = folder / f"translation_{name}.pdf"
-    new = folder / f"translation_{name}.new.pdf"
-    ok, msg = katex_check(out, new)
-    if ok is None or not new.is_file():   # 수식이 그려지지 않은 PDF는 남기지 않는다
-        if new.exists():
-            new.unlink()
-        print(f"[translate] PDF를 만들지 못함: {msg}\n[translate] HTML을 브라우저로 열어 인쇄 → PDF로 저장하면 같은 모양으로 나온다")
-        return
-    try:
-        # 브라우저가 만든 그대로가 아니면 필기한 것으로 본다
-        keep_annotated(pdf, f"translation_{name}", lambda d: b"/Producer (Skia/PDF" not in d or d.count(b"%%EOF") != 1)
-        os.replace(new, pdf)
-    except PermissionError:   # Windows는 다른 프로그램이 열고 있는 파일을 바꾸지 못한다
-        print(f"[translate] {pdf.name}을(를) 다른 프로그램이 열고 있어 {new.name}으로 저장함")
-        pdf = new
+    name = "translation_" + re.sub(r'[\\/:*?"<>|$]+', "-", meta.get("short") or folder.name).strip()[:60]
+    source = folder / "extracted" / "meta.json"
+    same = lambda t: unicodedata.normalize("NFC", t).lower()
+    if source.exists() and same(Path(json.loads(source.read_text(encoding="utf-8")).get("pdf", "")).stem) == same(name):
+        name += "-ko"   # 원문 PDF의 이름이 같으면 원문을 덮지 않는다
+    pdf = folder / f"{name}.pdf"
+    with tempfile.TemporaryDirectory(prefix="translate-", dir=folder) as tmp:
+        new = Path(tmp) / "new.pdf"
+        ok, msg = katex_check(out, new)
+        if ok is None or not new.is_file():   # 수식이 그려지지 않은 PDF는 남기지 않는다
+            if ok is not None:
+                msg = f"브라우저가 PDF 파일을 쓰지 못함 ({msg})"
+            print(f"[translate] PDF를 만들지 못함: {msg}\n[translate] HTML을 브라우저로 열어 인쇄 → PDF로 저장하면 같은 모양으로 나온다")
+            return
+        head = new.read_bytes()[:15]
+        try:
+            # 다른 프로그램이 다시 저장하면 파일 머리가 바뀌거나 뒤에 덧붙는다. 그러면 필기한 것으로 본다
+            keep_annotated(pdf, lambda d: d[:15] != head or d.count(b"%%EOF") != 1)
+            os.replace(new, pdf)
+        except PermissionError:   # Windows는 다른 프로그램이 열고 있는 파일을 바꾸지 못한다
+            spare = free_name(pdf, "새로 만듦")
+            os.replace(new, spare)
+            print(f"[translate] {pdf.name}을(를) 다른 프로그램이 열고 있어 {spare.name}으로 저장함")
+            pdf = spare
     print(f"[translate] {show(pdf)} ({pdf.stat().st_size // 1024} KB, {msg})")
 
 

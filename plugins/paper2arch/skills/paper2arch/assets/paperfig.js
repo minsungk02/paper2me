@@ -149,7 +149,7 @@
         return anchors(x + w / 2, y + h / 2, w, h);
       },
 
-      /** 블록. x,y = 가운데. sub = 아래 작은 회색 글씨. kind·src = 그 글씨(sub가 없으면 label)에 든 값의 출처 (shape와 같다). */
+      /** 블록. x,y = 가운데. sub = 아래 작은 회색 글씨. kind·src = 그 글씨(sub가 없으면 label)에 든 값의 출처 (shape와 같다. 단, 빼면 출처 표시가 없다. 논문 값이면 'paper'). */
       box({ x, y, w = 100, h = 30, label = '', sub, tone = 'blue', r = 8, size = 12, dash, kind, src }) {
         const c = TONE[tone];
         mk('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: r, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.3, 'stroke-dasharray': dash ? '4 3' : null }, G.box);
@@ -316,7 +316,7 @@
       /** Transformer 블록 (내부까지). cx = 블록 열 가운데, y = 위쪽 입력점.
        *  layers: ['self','ffn'](encoder 기본) | ['self','cross','ffn'](decoder 기본).
        *  self.sub / cross.sub = attention map shape, cross.q = Q shape 글자, cross.kv = K,V 글자, ffn.label.
-       *  self·cross·ffn의 kind·src = 거기 적은 값의 출처 (shape와 같다. cross는 sub와 Q에 함께). 층 수의 출처는 repKind·repSrc.
+       *  self·cross·ffn의 kind·src = 거기 적은 값의 출처 (box와 같다. cross는 sub와 Q에 함께). 층 수의 출처는 repKind·repSrc.
        *  반환: bottom(출력점), kvIn(cross-attn 왼쪽 K,V 입력점), l/r(점선 테두리 좌우). */
       transformer({ cx, y, bw = 150, kind = 'encoder', title, rep = '×L', repKind, repSrc, badge, layers, self = {}, cross = {}, ffn = {} }) {
         const col = OUTLINE[kind] || OUTLINE.other;
@@ -543,9 +543,9 @@
     const noSrc = codeUses.filter((u) => !/\S:\d+/.test(u.src || '')).map((u) => u.text);
     // 카드 폭은 창을 따라가므로, 어느 창에서 열어도 결과가 같게 그림 폭으로 맞추고 잰다
     const grid = document.getElementById('pf-eqs');
-    grid.style.width = `${spec.W}px`;
+    grid.style.width = `${spec.W}px`; grid.style.gridTemplateColumns = '1fr 1fr';
     const wide = [...grid.querySelectorAll('.card .math')].flatMap((m, i) => (m.scrollWidth > m.clientWidth + 1 ? [eqs[i].n] : []));
-    grid.style.width = '';
+    grid.style.width = grid.style.gridTemplateColumns = '';
     const st = document.getElementById('pf-status');
     const extra = [[M.title, title], [M.missing, missing.join(',')], [M.orphan, orphan.join(',')], [M.overflow, overflow.join(' | ')], [M.wide, wide.join(',')], [M.images, images.join(', ')], [M.hangul, hangul.join(' ')], [M.noRepo, noRepo], [M.noSrc, noSrc.join(' | ')]].filter(([, v]) => v);
     const ok = !kerr && !extra.length;

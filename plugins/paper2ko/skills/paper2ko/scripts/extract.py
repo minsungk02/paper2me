@@ -82,7 +82,9 @@ def the_pdf(folder, pdf):
         return pdf
     found = pdfs_in(folder)
     if not found:
-        sys.exit(f"{show(folder)}에 PDF가 없음. 논문 PDF를 이 폴더에 넣는다.")
+        skipped = ", ".join(p.name for p in sorted(folder.glob("translation_*.pdf")))
+        sys.exit(f"{show(folder)}에 PDF가 없음. 논문 PDF를 이 폴더에 넣는다."
+                 + (f" ({skipped}: 번역본으로 보고 세지 않음. 원문이면 PDF 경로로 다시 지정한다)" if skipped else ""))
     if len(found) > 1:
         sys.exit("PDF가 여러 개라 고를 수 없음. PDF 경로로 다시 지정한다: " + ", ".join(p.name for p in found))
     return found[0]
