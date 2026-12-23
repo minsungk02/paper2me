@@ -6,13 +6,13 @@
   // 라이브러리가 직접 쓰는 문구. render({ lang: 'ko' | 'en' })로 고른다 (기본 ko).
   const MSG = {
     ko: {
-      frozen: 'gradient 차단', tunable: '학습됨', tensor: '텐서 기호', symbols: '논문 기호 ↔ 그림',
+      frozen: '값 고정 (학습 안 함)', tunable: '학습됨', tensor: '텐서 기호', symbols: '논문 기호 ↔ 그림',
       eqTitle: '논문의 모든 식 — 그림 속 검정 번호 배지와 대응', where: '그림 위치',
       check: (cards, badges, kerr) => `자동 점검 — 식 카드 ${cards}개 · 그림 배지 ${badges} · KaTeX 오류 ${kerr}`,
       title: '제목은 "<모델 이름> Architecture"로', missing: '배지 없는 식', orphan: '카드 없는 배지', overflow: '그림 밖으로 나감', images: '내장되지 않은 이미지', hangul: '영어 시트에 남은 한글',
     },
     en: {
-      frozen: 'no gradient', tunable: 'trained', tensor: 'Tensor symbols', symbols: 'Paper symbols ↔ figure',
+      frozen: 'weights fixed', tunable: 'trained', tensor: 'Tensor symbols', symbols: 'Paper symbols ↔ figure',
       eqTitle: 'Every equation in the paper, matched to the black badges in the figure', where: 'Where',
       check: (cards, badges, kerr) => `Auto-check — ${cards} equation cards · badges ${badges} · KaTeX errors ${kerr}`,
       title: 'the title must read "<model name> Architecture"', missing: 'equations without a badge', orphan: 'badges without a card', overflow: 'outside the figure', images: 'images not embedded', hangul: 'Korean text left in an English sheet',
@@ -232,11 +232,11 @@
         return anchors(x, y, w, 18);
       },
 
-      /** 더하기 노드 (⊕). 원본 Figure에 있는 ⊕이고 주황이 "원본에 없던 단계"인 시트에서는 tone: 'plain'. */
-      plus({ x, y, r = 10, tone = 'orange' }) {
+      /** 더하기 노드 (⊕). label: '×'면 곱하기 노드. 원본 Figure에 있는 ⊕이고 주황이 "원본에 없던 단계"인 시트에서는 tone: 'plain'. */
+      plus({ x, y, r = 10, tone = 'orange', label = '+' }) {
         const c = TONE[tone];
         mk('circle', { cx: x, cy: y, r, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.3 }, G.box);
-        addText(G.box, x, y, '+', { size: 15, color: tone === 'orange' ? '#b5602a' : c.ink || c.stroke });
+        addText(G.box, x, y, label, { size: 15, color: tone === 'orange' ? '#b5602a' : c.ink || c.stroke });
         return anchors(x, y, 2 * r, 2 * r);
       },
 

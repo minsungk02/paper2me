@@ -15,8 +15,8 @@ Mixtral (mixtral.*, img/pipeline.gif)
   "Mixtral of Experts", 2024. https://arxiv.org/abs/2401.04088
   License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
   Changes: Figure 1 redrawn, tensor shapes, zoomed-in views, made-up numbers and explanations added.
-  mixtral.translation.* is an unofficial Korean translation of the whole paper (references omitted, translator's notes added). Its figures are taken from the paper. Figure 6, a screenshot of the LMSYS Chatbot Arena leaderboard, is replaced by a table.
-  mixtral-src/ holds the text and figures it is built from.
+  mixtral.translation.png shows part of an unofficial Korean translation of the whole paper (references omitted, translator's notes added). Its figures are taken from the paper. Figure 6, a screenshot of the LMSYS Chatbot Arena leaderboard, is replaced by a table.
+  mixtral-src/ holds the full translation and the figures.
   img/pipeline.gif shows pages of the paper, the redrawn Figure 1 and part of the Korean translation.
 
 WoTE (wote.*, examples/wote.fig.js)
@@ -25,5 +25,5 @@ WoTE (wote.*, examples/wote.fig.js)
   License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
   Changes: Figure 2 redrawn, tensor shapes, block internals and Korean explanations added.
 
-EchoMatch (examples/toy-dual.fig.js)
-  A made-up model written for this repository. Not a real paper.
+EchoMatch (examples/toy-dual.fig.js), Unfold (examples/unfold.fig.js)
+  Made-up models written for this repository. Not real papers.

@@ -13,7 +13,7 @@ DETR, made with `/paper2arch ./detr en`, then checked against the paper once mor
 
 [![Mixtral architecture sheet](../../demo/mixtral.en.png)](../../demo/mixtral.en.png)
 
-Mixtral 8x7B, made with one command and corrected the same way. The equation cards come below the diagram: download the HTML files in [demo/](../../demo) to see the full sheets. Sources and licenses: [demo/NOTICE](../../demo/NOTICE).
+Mixtral 8x7B, made with one command and corrected the same way. In the HTML you get, the equation cards come below the diagram. Sources and licenses: [demo/NOTICE](../../demo/NOTICE).
 
 ## Requirements
 
@@ -57,5 +57,6 @@ To get a new version later, run `claude plugin update paper2arch@paper2me` in a 
 
 ## Good to know
 
-- Claude copies equations and numbers from the PDF by reading it, and it can get them wrong. The automatic check only looks at rendering and badges, not at the content. Check anything important against the page number on the card.
+- Claude copies equations and numbers from the PDF by reading it, and it can get them wrong. The automatic check only looks at rendering and badges. The content is compared with the paper once more by a second AI that did not make the sheet, but it can still miss things. Check anything important against the page number on the card.
+- A full run, including that second look, took 7 minutes and about 2.5 US dollars at API list price for a 13-page paper, and 14 minutes and about 4.1 dollars for a 26-page one (Claude Opus 5.5, one run each). On a subscription it counts toward your usage limit instead. Run `/usage` afterwards to see what you used.
 - Before publishing a sheet you made, check the paper's license. A sheet contains a drawing based on the paper's figure, and its equations. It may also contain original figures or photos from the paper, and photos can belong to someone other than the authors.

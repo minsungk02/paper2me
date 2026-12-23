@@ -50,10 +50,6 @@ N=${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN)}; i=0; turn() { i=$((i + 
 for f in "$K"/examples/*.fig.js demo/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & turn; done
 for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & turn; done
 wait
-for n in detr.ko detr.en mixtral.ko mixtral.en wote; do   # 내려받아 보는 예시가 지금의 fig.js·라이브러리로 만든 것과 같은지
-  d=demo/$n.html; [ $n = wote ] && d=demo/wote.ko.html
-  cmp -s "$T/$n.html" "$d" && ok "$d" || bad "$d is stale (CONTRIBUTING.md)"
-done
 [ -n "${SHOTS:-}" ] && mkdir -p "$SHOTS" && for f in "$K"/examples/*.fig.js demo/*.fig.js; do cp "$T/$(basename "$f" .fig.js).png" "$SHOTS/"; done
 $PY "$K/scripts/build.py" --zoom 300,200,500,400 "$T/toy-dual.png" | grep -q "(500×400)" && ok "--zoom" || bad "--zoom"
 
@@ -138,10 +134,9 @@ expect_ko ko-ok "^result UNCHECKED" dead
 $PY -c "import sys; from pathlib import Path; sys.path.insert(0, '$KO'); import extract; extract.build_index(Path('$T/ko/ko-ok/extracted'))"
 $PY "$KO/translate.py" "$T/ko/ko-ok" --plan > "$T/plan.log" 2>&1 && grep -q "그림 1 .*extracted/images/fig1.png" "$T/plan.log" && ok "ko --plan" || { bad "ko --plan"; cat "$T/plan.log"; }
 
-# 번역 예시가 지금의 원본·스크립트로 만든 것과 같은지
+# 논문 한 편 전체 번역(예시)도 HTML로 만들어지는지
 cp -R demo/mixtral-src "$T/mixtral-src"
-$PY "$KO/translate.py" "$T/mixtral-src" --no-open > "$T/demo.log" 2>&1
-cmp -s "$T/mixtral-src/translation.html" demo/mixtral.translation.html && ok "demo/mixtral.translation.html" || bad "demo/mixtral.translation.html is stale (CONTRIBUTING.md)"
+$PY "$KO/translate.py" "$T/mixtral-src" --no-open > "$T/demo.log" 2>&1 && [ -s "$T/mixtral-src/translation.html" ] && ok "demo/mixtral-src" || { bad "demo/mixtral-src"; cat "$T/demo.log"; }
 
 # 5) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
 priv() { grep -rnE "$@" -i --exclude-dir=.git --exclude-dir=__pycache__ --exclude=smoke.sh . >> "$T/priv.log"; }

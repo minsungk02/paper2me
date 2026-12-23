@@ -38,12 +38,12 @@ body {
   padding: 2px 4px; color: var(--sym); font-size: 11px;
 }
 .chip .katex { font-size: 1.05em; }
-.tx { white-space: nowrap; font-size: 11px; line-height: 1.25; }
+.tx { white-space: nowrap; font-size: 11px; line-height: 1.25; overflow-wrap: break-word; }
 
 /* 점선 메모 상자 (loss, 추론 등) */
 .note {
   border: 1.4px dashed #8a8fb8; border-radius: 9px; background: rgba(255,255,255,.75);
-  padding: 6px 9px; font-size: 10.5px; line-height: 1.45; color: #333;
+  padding: 6px 9px; font-size: 10.5px; line-height: 1.45; color: #333; overflow-wrap: break-word;
 }
 .note.purple { border-color: var(--sym-line); color: #3d2a99; }
 .note .ttl { font-weight: 700; }
@@ -65,7 +65,7 @@ body {
 .pill.tunable { background: #fde0d2; border-color: #e07a50; color: #c0552a; }
 .legend .grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 3px; }
 .legend .grid2 b { color: var(--shape); }
-.legend .est { color: var(--est); font-style: italic; }
+.est { color: var(--est); font-style: italic; }
 .legend .sw { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; border: 1px solid #c97a45; background: #f0a070; }
 .legend .notes { color: var(--muted); margin-top: 8px; }
 .legend .notes div { margin: 2px 0; }

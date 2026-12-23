@@ -12,3 +12,4 @@ figures/
 !tests/ko-sample/extracted/
 tests/ko-sample/extracted/index.json
 plugins/*/skills/*/examples/*.html
+demo/*.html
