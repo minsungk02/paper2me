@@ -541,8 +541,11 @@
     const codeUses = [...F.codeUses, ...[...app.querySelectorAll('.code')].filter((e) => !e.closest('#pf-src')).map((e) => ({ text: e.textContent, src: e.title }))];
     const noRepo = codeUses.length && !(spec.code && spec.code.url && spec.code.commit) ? `(${codeUses.length})` : '';
     const noSrc = codeUses.filter((u) => !/\S:\d+/.test(u.src || '')).map((u) => u.text);
-    // 카드 폭은 창을 따라간다. 빌드가 점검하는 폭(W + 60)보다 좁은 창에서 열었을 때는 보지 않는다
-    const wide = window.innerWidth < spec.W + 60 ? [] : [...app.querySelectorAll('.card .math')].flatMap((m, i) => (m.scrollWidth > m.clientWidth + 1 ? [eqs[i].n] : []));
+    // 카드 폭은 창을 따라가므로, 어느 창에서 열어도 결과가 같게 그림 폭으로 맞추고 잰다
+    const grid = document.getElementById('pf-eqs');
+    grid.style.width = `${spec.W}px`;
+    const wide = [...grid.querySelectorAll('.card .math')].flatMap((m, i) => (m.scrollWidth > m.clientWidth + 1 ? [eqs[i].n] : []));
+    grid.style.width = '';
     const st = document.getElementById('pf-status');
     const extra = [[M.title, title], [M.missing, missing.join(',')], [M.orphan, orphan.join(',')], [M.overflow, overflow.join(' | ')], [M.wide, wide.join(',')], [M.images, images.join(', ')], [M.hangul, hangul.join(' ')], [M.noRepo, noRepo], [M.noSrc, noSrc.join(' | ')]].filter(([, v]) => v);
     const ok = !kerr && !extra.length;

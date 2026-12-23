@@ -106,14 +106,14 @@ PaperFig.render({
         ['c<sub>ff</sub>', `FFN 은닉 (WM ${C('512', 'WoTE_model.py:45')}, Refinement ${C('1024', 'default.py:74')})`],
       ],
       extras: [
-        `${C('8×8×256', BEV)} <small>h×w×c</small> = 값 + 논문 기호`, '초록 값에 마우스 = 코드 위치',
+        `${C('8×8×256', BEV)} <small>h×w×c</small> = 값 + 기호`, '초록 값에 마우스 = 코드 위치',
         '<b style="color:#2f5fb3">━ 파랑 선</b> = 추론 때만', '<b style="color:#c0392b">━ 빨강 선</b> = 학습 때만',
         '검정 선 = 학습·추론 공통', '회색 점선 = 정답(teacher) 쪽',
         '<b>×2 ×3</b> 같은 층 반복', '<b>↕ ↔</b> loss (학습 때만)',
       ],
       notes: [
         '주황 점선 TE · 초록 점선 Refinement의 내부는 공개 코드 기준. 논문 식 (1)은 TE = MLP, CrossAttention 1번으로만 적는다',
-        'TE = 궤적 좌표 → 벡터 변환기 (BEV를 보지 않는다). Action embedding = world model에 넣는 궤적 벡터',
+        'TE = 궤적 좌표 → 벡터 변환기 (BEV를 보지 않는다)',
         'Refinement: Q = TE(τ) 256개, K·V = BEV state 64칸',
         'World model: 토큰 = action 1개 + BEV 64칸, self-attention만',
         '256×8×3 = 후보 256개 × 시점 8 × (x, y, heading)',
