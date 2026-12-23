@@ -26,19 +26,9 @@ MinerU 버전이나 `extract.py`, 설치 명령을 고쳤으면 `mineru`도 돌�
    ```
 
 ## 예시 논문을 넣을 때
-CC BY 또는 CC0 논문만 넣는다. arXiv 초록 쪽의 "view license"에서 확인하고, fig.js 머리 주석과 [demo/NOTICE](demo/NOTICE)에 원작·라이선스·바꾼 점을 적는다.
+CC BY 또는 CC0 논문만 넣는다. arXiv 초록 쪽의 "view license"에서 확인하고, [demo/NOTICE](demo/NOTICE)에 원작·라이선스·바꾼 점을 적는다.
 논문 속 사진은 제3자의 것일 수 있다. **출처와 자유 이용 조건을 확인할 수 있는 것만** 넣고 [demo/NOTICE](demo/NOTICE)에 적는다.
-`demo/`의 구조도 PNG는 fig.js로, `mixtral.translation.png`는 `demo/mixtral-src/`로 만든 것이다. fig.js를 고치면 함께 다시 만든다(아래 "예시 그림 다시 만들기"). 결과 HTML은 GitHub에서 화면으로 보이지 않으니 올리지 않는다. fig.js와 `mixtral-src/`는 `smoke.sh`가 매번 만들어 보는 검사 재료라 지우지 않는다. WoTE의 원본은 `plugins/paper2arch/skills/paper2arch/examples/wote.fig.js`다.
-
-## 예시 그림 다시 만들기
-1. HTML: `build.py demo/<이름>.fig.js` (WoTE는 `examples/wote.fig.js`에 `-o demo/wote.ko.html`). 찍은 뒤 지운다.
-2. PNG: 2배 해상도로 찍은 뒤 그림 부분만 자른다. `build.py --shot`은 1배에 전체 시트라 README에는 쓰지 않는다.
-   ```bash
-   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --virtual-time-budget=9000 --force-device-scale-factor=2 --window-size=1160,2800 --screenshot=/tmp/a.png "file://$PWD/demo/<이름>.html"
-   python3 plugins/paper2arch/skills/paper2arch/scripts/build.py --zoom 0,2,2320,<높이> /tmp/a.png && mv /tmp/a.zoom.png demo/<이름>.png
-   ```
-3. DETR 한국어 시트를 고쳤으면 `detr.ko.eq.png`(같은 화면의 식 카드 부분)와 `img/banner.png`도 다시 만든다. 배너는 `demo/img/banner.html`을 `--window-size=1280,460 --default-background-color=00000000`으로 찍는다.
-4. `mixtral.translation.png`와 `img/pipeline.gif`는 손으로 찍은 화면이라, 2.1절의 번역이나 모양이 바뀌었을 때만 다시 찍는다. 찍을 화면은 `python3 plugins/paper2ko/skills/paper2ko/scripts/translate.py demo/mixtral-src`로 만든 `demo/mixtral-src/translation.html`이다.
+`demo/`에는 README에 보이는 그림만 둔다. 그 그림을 만든 원본(fig.js, 번역문, 배너)은 태그 `paper2arch-v0.3.0`의 `demo/`에 있고, 다시 만드는 방법은 그 태그의 `CONTRIBUTING.md`에 있다. WoTE의 원본은 `plugins/paper2arch/skills/paper2arch/examples/wote.fig.js`다.
 
 ## 버전 올리기
 `plugin.json`의 `version`과 `CHANGELOG.md`를 함께 올린다. `version`이 그대로면 이미 설치한 사람은 새 내용을 받지 못한다.

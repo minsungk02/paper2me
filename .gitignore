@@ -8,8 +8,6 @@ translation.md
 extracted/
 figures/
 !tests/ko-sample/translation.md
-!demo/mixtral-src/translation.md
 !tests/ko-sample/extracted/
 tests/ko-sample/extracted/index.json
 plugins/*/skills/*/examples/*.html
-demo/*.html

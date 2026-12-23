@@ -1,7 +1,7 @@
 name: check
 on:
   push:
-    branches: [main, cross-os]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -41,13 +41,13 @@ jobs:
           SHOTS: ${{ runner.temp }}/shots
         run: |
           mkdir -p "$SHOTS"
-          python plugins/paper2ko/skills/paper2ko/scripts/translate.py demo/mixtral-src --no-open
+          python plugins/paper2ko/skills/paper2ko/scripts/translate.py tests/ko-sample --no-open
           python - <<'P'
           import os, sys
           from pathlib import Path
           sys.path.insert(0, 'plugins/paper2arch/skills/paper2arch/scripts')
           import build
-          build.chrome(build.find_browser(), Path('demo/mixtral-src/translation.html').resolve().as_uri(), 1000, 5000, Path(os.environ['SHOTS'], 'translation.png'))
+          build.chrome(build.find_browser(), Path('tests/ko-sample/translation.html').resolve().as_uri(), 1000, 5000, Path(os.environ['SHOTS'], 'translation.png'))
           P
       - uses: actions/upload-artifact@v7
         if: always()

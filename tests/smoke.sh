@@ -1,7 +1,7 @@
 #!/bin/bash
 # 배포 전 자동 검사. 사용: bash tests/smoke.sh   (macOS · Linux · Windows의 Git Bash, Chrome이나 Edge 필요, 1분 안쪽)
 # SHOTS=<폴더>를 주면 정상 시트의 스크린샷을 그 폴더에 남긴다
-# 1) 플러그인 형식  2) paper2arch 예시·데모 빌드  3) 점검이 잘못된 시트를 잡는지  4) paper2ko 견본 번역과 잘못된 번역  5) 개인 정보·경로  6) LICENSE·링크
+# 1) 플러그인 형식  2) paper2arch 예시 빌드  3) 점검이 잘못된 시트를 잡는지  4) paper2ko 견본 번역과 잘못된 번역  5) 개인 정보·경로  6) LICENSE·링크
 set -u
 cd "$(dirname "$0")/.."
 K=plugins/paper2arch/skills/paper2arch
@@ -47,10 +47,10 @@ P
 
 # 2) 정상 예시와 3) 잘못된 시트를 코어 수만큼 동시에 빌드 (한꺼번에 다 띄우면 느린 컴퓨터에서 브라우저가 시간을 넘긴다)
 N=${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN)}; i=0; turn() { i=$((i + 1)); [ $((i % N)) = 0 ] && wait; }
-for f in "$K"/examples/*.fig.js demo/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & turn; done
+for f in "$K"/examples/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & turn; done
 for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & turn; done
 wait
-[ -n "${SHOTS:-}" ] && mkdir -p "$SHOTS" && for f in "$K"/examples/*.fig.js demo/*.fig.js; do cp "$T/$(basename "$f" .fig.js).png" "$SHOTS/"; done
+[ -n "${SHOTS:-}" ] && mkdir -p "$SHOTS" && for f in "$K"/examples/*.fig.js; do cp "$T/$(basename "$f" .fig.js).png" "$SHOTS/"; done
 $PY "$K/scripts/build.py" --zoom 300,200,500,400 "$T/toy-dual.png" | grep -q "(500×400)" && ok "--zoom" || bad "--zoom"
 
 # 4) paper2ko: 지어낸 짧은 논문(tests/ko-sample)과, 그 번역을 한 군데씩 망가뜨린 것
@@ -133,10 +133,6 @@ expect_ko ko-ok "^result UNCHECKED"
 expect_ko ko-ok "^result UNCHECKED" dead
 $PY -c "import sys; from pathlib import Path; sys.path.insert(0, '$KO'); import extract; extract.build_index(Path('$T/ko/ko-ok/extracted'))"
 $PY "$KO/translate.py" "$T/ko/ko-ok" --plan > "$T/plan.log" 2>&1 && grep -q "그림 1 .*extracted/images/fig1.png" "$T/plan.log" && ok "ko --plan" || { bad "ko --plan"; cat "$T/plan.log"; }
-
-# 논문 한 편 전체 번역(예시)도 HTML로 만들어지는지
-cp -R demo/mixtral-src "$T/mixtral-src"
-$PY "$KO/translate.py" "$T/mixtral-src" --no-open > "$T/demo.log" 2>&1 && [ -s "$T/mixtral-src/translation.html" ] && ok "demo/mixtral-src" || { bad "demo/mixtral-src"; cat "$T/demo.log"; }
 
 # 5) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
 priv() { grep -rnE "$@" -i --exclude-dir=.git --exclude-dir=__pycache__ --exclude=smoke.sh . >> "$T/priv.log"; }
