@@ -17,10 +17,11 @@
   --where: #5b3fc4;
   --badge: #1f1f1f;
 }
-/* Windows(맑은 고딕)와 Linux(Noto Sans)의 한글은 macOS 글꼴보다 약 6% 넓어 글이 상자를 넘는다. 크기를 줄여 폭을 맞춘다 */
-@font-face { font-family: "PF Sans"; font-weight: 100 500; size-adjust: 94%;
+/* Windows(맑은 고딕)와 Linux(Noto Sans)의 한글은 macOS 글꼴보다 약 6% 넓어 글이 상자를 넘는다. 크기를 줄여 폭을 맞춘다.
+   위아래 여백도 macOS 글꼴(0.9 · 0.3)에 맞춘다: 다르면 가운데 맞춘 글이 아래로 1px쯤 처진다. size-adjust가 이 값도 줄이므로 0.94로 나눈 값이다 */
+@font-face { font-family: "PF Sans"; font-weight: 100 500; size-adjust: 94%; ascent-override: 95.7%; descent-override: 31.9%; line-gap-override: 0%;
   src: local("Malgun Gothic"), local("MalgunGothic"), local("Noto Sans CJK KR"), local("Noto Sans CJK KR Regular"), local("NotoSansCJKkr-Regular"); }
-@font-face { font-family: "PF Sans"; font-weight: 600 900; size-adjust: 94%;
+@font-face { font-family: "PF Sans"; font-weight: 600 900; size-adjust: 94%; ascent-override: 95.7%; descent-override: 31.9%; line-gap-override: 0%;
   src: local("Malgun Gothic Bold"), local("MalgunGothicBold"), local("Noto Sans CJK KR Bold"), local("NotoSansCJKkr-Bold"); }
 * { box-sizing: border-box; }
 body {
