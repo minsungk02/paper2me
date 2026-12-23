@@ -1,6 +1,6 @@
 {
   "name": "paper2ko",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "영어 논문 PDF 전체를 한국어로 번역 → 그림·수식·표가 든 HTML(필기 도구 포함)과 PDF (한국어 전용)",
   "author": { "name": "minsungk02" },
   "homepage": "https://github.com/minsungk02/paper2me",
