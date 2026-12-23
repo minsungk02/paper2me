@@ -101,7 +101,7 @@ PaperFig.render({
         ['c<sub>ff</sub>', 'FFN 은닉 (WM 512, Refinement 1024)'],
       ],
       extras: [
-        '<b>256×256</b> <small>N×c</small> = 값 + 논문 기호', '<span class="est">회색 기울임 = 논문에 없는 shape</span>',
+        '<b>256×256</b> <small>N×c</small> = 값 + 논문 기호', '<span class="est">회색 기울임 = 논문에 없음</span>',
         '<b style="color:#2f5fb3">━ 파랑 선</b> = 추론 때만', '<b style="color:#c0392b">━ 빨강 선</b> = 학습 때만',
         '검정 선 = 학습·추론 공통', '회색 점선 = 정답(teacher) 쪽',
         '<b>×2 ×3</b> 같은 층 반복', '<b>↕ ↔</b> loss (학습 때만)',

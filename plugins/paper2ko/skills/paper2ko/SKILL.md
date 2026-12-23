@@ -31,7 +31,7 @@ argument-hint: <논문 폴더 또는 PDF> [번역할 절 범위, 예: 3 또는 3
    - `sudo`나 관리자 암호가 필요한 명령은 사용자에게 직접 실행해 달라고 한다.
    - Windows에서 설치했으면 Claude Code를 닫았다가 다시 열고 같은 명령을 다시 입력하라고 말하고 멈춘다. 켜져 있던 Claude Code는 새 프로그램을 찾지 못한다.
 3. **추출**: `extracted/paper.md`가 없으면 `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" "<논문 폴더>"`를 **백그라운드로** 돌린다(보통 1분 안쪽이지만 첫 실행은 모델을 내려받고, GPU가 없으면 몇 분이 걸린다).
-   Windows·Linux에서 외장 GPU가 없고 CPU 논리 코어가 12개 미만이면 `--tier basic`을 붙인다.
+   Windows·Linux에서는 가벼운 `basic`으로 뽑는다. 식이나 표가 많이 깨졌고 GPU가 있으면 `--tier standard --force`로 다시 뽑아 본다(모델을 더 내려받으니 먼저 묻는다).
 4. **분량**: `python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" "<논문 폴더>" --plan` → 절별 줄 범위와 문단·식·그림·표 수, 그림·표·식이 있는 쪽과 이미지 파일. 이 표가 번역 순서이자 분량 기준이다.
 5. `translation.md`가 이미 있으면 덮어쓰지 않는다. 맨 위 용어표와 마지막 절을 읽고 **이어서** 번역한다.
 

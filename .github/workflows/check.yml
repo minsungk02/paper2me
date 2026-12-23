@@ -20,7 +20,6 @@ jobs:
     timeout-minutes: 15
     env:
       PAPER2ME_BROWSER: ${{ matrix.browser }}
-      SHOTS: shots
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -28,27 +27,32 @@ jobs:
           python-version: '3.9'
       - name: Korean font
         if: runner.os == 'Linux'
+        timeout-minutes: 5   # 가끔 내려받기가 멈춘다
         run: sudo apt-get update -q && sudo apt-get install -yq fonts-noto-cjk
       - name: smoke test
         shell: bash
+        env:
+          SHOTS: ${{ runner.temp }}/shots
         run: bash tests/smoke.sh
       - name: translation page screenshot
         if: always()
         shell: bash
+        env:
+          SHOTS: ${{ runner.temp }}/shots
         run: |
-          mkdir -p shots
+          mkdir -p "$SHOTS"
           python - <<'P'
-          import sys
+          import os, sys
           from pathlib import Path
           sys.path.insert(0, 'plugins/paper2arch/skills/paper2arch/scripts')
           import build
-          build.chrome(build.find_browser(), Path('demo/mixtral.translation.html').resolve().as_uri(), 1000, 5000, Path('shots/translation.png').resolve())
+          build.chrome(build.find_browser(), Path('demo/mixtral.translation.html').resolve().as_uri(), 1000, 5000, Path(os.environ['SHOTS'], 'translation.png'))
           P
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: shots-${{ matrix.name }}
-          path: shots/
+          path: ${{ runner.temp }}/shots/
           retention-days: 7
   manifest:
     runs-on: ubuntu-24.04

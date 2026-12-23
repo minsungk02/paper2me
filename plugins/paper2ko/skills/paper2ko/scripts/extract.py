@@ -2,7 +2,7 @@
 """논문 PDF → 본문 마크다운·수식 LaTeX·그림·표 추출 (MinerU). PDF가 있는 폴더의 extracted/에 한 번 만들고 다시 쓴다.
 
   python3 extract.py --check                                  MinerU 설치 상태와 설치 방법
-  python3 extract.py <논문 폴더 또는 PDF> [--tier 이름] [--force]   추출 (--tier flash|basic|standard|advanced)
+  python3 extract.py <논문 폴더 또는 PDF> [--tier 이름] [--force]   추출 (--tier basic|standard|advanced. 기본은 macOS standard, 그 밖 basic)
 
 결과 (<논문 폴더>/extracted/):
   paper.md      본문 마크다운. 수식은 $$...$$ LaTeX, 표는 HTML, 그림은 ![](images/...)
@@ -29,7 +29,7 @@ from pathlib import Path
 INSTALL = """MinerU(mineru-kit)가 설치되어 있지 않다. 설치는 한 번만 하면 된다 (사용자 동의 후 진행):
   uv가 없을 때만   macOS: brew install uv | Windows: winget install --id=astral-sh.uv -e | Linux: https://docs.astral.sh/uv/ 의 설치 명령
   uv tool install --python 3.12 "mineru==4.1.3"      # 시험한 버전
-첫 추출 때 모델(1~3GB)을 내려받는다. Intel Mac과 Windows ARM에서는 설치되지 않는다."""
+첫 추출 때 모델을 내려받는다(macOS 2~3GB, Windows·Linux 약 1GB). Intel Mac과 Windows ARM에서는 설치되지 않는다."""
 
 
 # ---------- 경로 ----------
@@ -91,7 +91,7 @@ def the_pdf(folder, pdf):
 def run_mineru(kit, pdf, out, tier):
     """mineru-kit의 zip 안에는 마크다운 하나, images/, structured_content.json이 들어 있다."""
     print("[extract] MinerU 실행 중… (첫 실행은 모델을 내려받아 오래 걸린다)", flush=True)
-    r = subprocess.run([kit, "parse", str(pdf), "-o", str(out), "--format", "zip"] + (["--tier", tier] if tier else []),
+    r = subprocess.run([kit, "parse", str(pdf), "-o", str(out), "--format", "zip", "--tier", tier],
                        env={**os.environ, "MINERU_TELEMETRY_DISABLED": "1"})
     zips = list(out.glob("*.zip"))
     if r.returncode != 0 or not zips:
@@ -129,7 +129,7 @@ def cmd_extract(folder, pdf, tier, force):
             shutil.copy2(md.parent / "structured_content.json", ext)
     seconds = round(time.time() - t0)
     (ext / "meta.json").write_text(json.dumps({
-        "engine": "mineru", "tier": tier or "default", "pdf": pdf.name,
+        "engine": "mineru", "tier": tier, "pdf": pdf.name,
         "created": time.strftime("%Y-%m-%d %H:%M"), "seconds": seconds}, ensure_ascii=False, indent=1), encoding="utf-8")
     index = build_index(ext)
     print(f"[extract] 완료: {show(ext)} ({seconds}초) · 수식 {len(index['equations'])}개, 그림 {len(index['figures'])}개, 표 {len(index['tables'])}개")
@@ -206,7 +206,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paper", nargs="?", help="논문 폴더 또는 PDF")
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--tier")
+    ap.add_argument("--tier", default="standard" if sys.platform == "darwin" else "basic")   # basic은 GPU 없이도 빠르다
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     if a.check:

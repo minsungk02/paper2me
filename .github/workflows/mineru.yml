@@ -51,7 +51,7 @@ jobs:
           python "$env:K/extract.py" --check
           mkdir "$env:RUNNER_TEMP/논문 폴더"
           curl.exe -sSfL -o "$env:RUNNER_TEMP/논문 폴더/mixtral.pdf" https://arxiv.org/pdf/2401.04088v1
-          python "$env:K/extract.py" "$env:RUNNER_TEMP/논문 폴더" --tier basic
+          python "$env:K/extract.py" "$env:RUNNER_TEMP/논문 폴더"
           if ($LASTEXITCODE) { exit 1 }
           python "$env:K/translate.py" "$env:RUNNER_TEMP/논문 폴더" --plan
           pdftoppm -r 170 -f 2 -l 2 -x 100 -y 100 -W 600 -H 500 -png -singlefile "$env:RUNNER_TEMP/논문 폴더/mixtral.pdf" "$env:RUNNER_TEMP/논문 폴더/extracted/crop"
@@ -63,7 +63,7 @@ jobs:
           python $K/extract.py --check
           mkdir "$RUNNER_TEMP/논문 폴더"
           curl -sSfL -o "$RUNNER_TEMP/논문 폴더/mixtral.pdf" https://arxiv.org/pdf/2401.04088v1
-          python $K/extract.py "$RUNNER_TEMP/논문 폴더" --tier basic
+          python $K/extract.py "$RUNNER_TEMP/논문 폴더"
           python $K/translate.py "$RUNNER_TEMP/논문 폴더" --plan
           pdftoppm -r 170 -f 2 -l 2 -x 100 -y 100 -W 600 -H 500 -png -singlefile "$RUNNER_TEMP/논문 폴더/mixtral.pdf" "$RUNNER_TEMP/논문 폴더/extracted/crop"
           du -sh "$HOME/.mineru" "$HOME/.local/share/uv"
