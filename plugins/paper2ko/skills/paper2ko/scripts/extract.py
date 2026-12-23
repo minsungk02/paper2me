@@ -27,9 +27,9 @@ import unicodedata
 from pathlib import Path
 
 INSTALL = """MinerU(mineru-kit)가 설치되어 있지 않다. 설치는 한 번만 하면 된다 (사용자 동의 후 진행):
-  uv가 없을 때만   macOS: brew install uv | Windows: winget install --id=astral-sh.uv -e | Linux: https://docs.astral.sh/uv/ 의 설치 명령
+  uv가 없을 때만   macOS: brew install uv | Windows: winget install --id=astral-sh.uv -e --source winget --accept-source-agreements --accept-package-agreements | Linux: https://docs.astral.sh/uv/ 의 설치 명령
   uv tool install --python 3.12 "mineru==4.1.3"      # 시험한 버전
-첫 추출 때 모델을 내려받는다(macOS 2~3GB, Windows·Linux 약 1GB). Intel Mac과 Windows ARM에서는 설치되지 않는다."""
+첫 추출 때 모델을 내려받는다(macOS 약 2GB, Windows·Linux 약 1GB). Intel Mac, macOS 13 이하, Windows ARM에서는 설치되지 않는다."""
 
 
 # ---------- 경로 ----------

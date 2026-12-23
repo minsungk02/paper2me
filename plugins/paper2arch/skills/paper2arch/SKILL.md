@@ -32,7 +32,8 @@ argument-hint: <논문 폴더 또는 PDF> [ko|en] [Figure 번호]
    | poppler | `brew install poppler` | `winget install --id=oschwartz10612.Poppler -e --source winget --accept-source-agreements --accept-package-agreements` | `sudo apt install poppler-utils` |
 
    - `sudo`나 관리자 암호가 필요한 명령은 사용자에게 직접 실행해 달라고 한다.
-   - Windows에서 설치했으면 Claude Code를 닫았다가 다시 열고 같은 명령을 다시 입력하라고 말하고 멈춘다. 켜져 있던 Claude Code는 새 프로그램을 찾지 못한다.
+   - Mac에 `brew`가 없으면 https://brew.sh 의 설치 명령을 사용자에게 직접 실행해 달라고 한다.
+   - Windows에서 설치했으면 **터미널 창까지 모두 닫고 새 창에서** Claude Code를 열어(VS Code나 데스크톱 앱이면 그 앱을 완전히 종료했다가 다시 열어) 같은 명령을 다시 입력하라고 말하고 멈춘다. 같은 창에서 Claude Code만 다시 켜면 새 프로그램을 찾지 못한다.
 4. 같은 이름의 시트가 이미 있으면 덮어쓰지 않는다. 고칠지 새로 만들지 묻는다.
 
 ## 1. 재료 모으기 (그리기 전에 전부)
@@ -71,6 +72,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" "<논문 폴더>/figures/arch-she
 - 자동 점검: 제목 형식, KaTeX 오류 0, 모든 식 카드에 그림 배지(또는 `where`에 `그림에 없음` / `Not in the figure`), 카드 없는 배지 0, 그림 밖으로 나간 것 0, 내장되지 않은 이미지 0, 영어 시트에 한글 0.
 - 스크린샷을 Read로 열어 겹침·잘림·선이 글자를 지나가는지 본다(작아서 안 보이면 `build.py --zoom <x,y,너비,높이> "<임시 폴더>/arch.png"`로 그 부분만 잘라서 본다). 고치고 다시 빌드.
 - visual-grammar.md 14절 점검표를 본다. 식·수치·쪽 번호는 PDF 해당 쪽을 다시 보고 대조한다. 자동 점검은 내용이 논문과 맞는지 보지 못한다.
+- `shot FAIL`이 `/tmp` 아래 경로로 나오면(Ubuntu의 snap Chromium은 그곳에 저장하지 못한다) `--shot`을 논문 폴더의 `figures/arch.check.png`로 주고, 다 본 뒤 그 파일을 지운다.
 - `result UNCHECKED`는 브라우저나 인터넷(KaTeX CDN)이 없거나 브라우저가 멈춰서 점검하지 못한 것이다. 이유는 바로 윗줄에 나온다. 통과로 보지 말고, 고칠 수 없으면 사용자에게 브라우저로 열어 맨 아래 점검 줄을 봐 달라고 말한다.
 - `the drawing code stopped with an error`는 fig.js의 문법·실행 오류다. 아래에 나온 오류 문구를 보고 고친다.
 

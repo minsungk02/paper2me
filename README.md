@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-e8842c">
   <img alt="한국어 · English" src="https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-English-2f5fb3">
-  <img alt="tested on macOS" src="https://img.shields.io/badge/tested%20on-macOS-55607a">
+  <img alt="macOS · Windows · Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-55607a">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-55607a"></a>
 </p>
 
@@ -95,7 +95,7 @@ DETR과 Mixtral은 명령 한 번으로 만든 뒤, 원문과 대조해 틀린 �
 
 ## 설치
 
-Claude Code 안에서 한 줄씩 입력합니다. 첫 줄은 한 번만 하면 되고, 스킬은 필요한 것만 설치하세요.
+미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. Claude Code 안에서 한 줄씩 입력합니다. 첫 줄은 한 번만 하면 되고, 스킬은 필요한 것만 설치하세요.
 
 ```
 /plugin marketplace add minsungk02/paper2me
@@ -107,13 +107,22 @@ Claude Code 안에서 한 줄씩 입력합니다. 첫 줄은 한 번만 하면 �
 /plugin install paper2ko@paper2me
 ```
 
-| 준비물 | paper2arch | paper2ko |
-|---|---|---|
-| Python 3.9 이상, poppler (`brew install poppler`) | 필요 | 필요 |
-| Google Chrome | 자동 점검에 사용 | 수식 점검에 사용 |
-| MinerU (모델까지 몇 GB) | 필요 없음 | 필요 |
+스킬 자체는 글과 작은 스크립트뿐입니다. 스킬이 쓰는 프로그램은 **처음 실행할 때 Claude가 확인하고, 없는 것만 물어본 뒤 대신 설치합니다.** 관리자 암호가 필요한 것은 입력할 명령을 알려 줍니다(Mac에 [Homebrew](https://brew.sh)가 없을 때 등).
 
-설치 방법과 Chrome이 없을 때 달라지는 점은 [paper2arch 준비물](plugins/paper2arch/README.ko.md#준비물)과 [paper2ko 준비물](plugins/paper2ko/README.md#준비물)에 있습니다. macOS에서만 확인했습니다.
+| 쓰는 프로그램 | paper2arch | paper2ko |
+|---|---|---|
+| Python 3.9 이상, poppler (PDF 읽기) | 필요 | 필요 |
+| Chrome이나 Edge | 자동 점검에 사용 | 수식 점검에 사용 |
+| MinerU (모델까지 몇 GB) | **필요 없음** | 필요 |
+
+| 컴퓨터 | paper2arch | paper2ko |
+|---|---|---|
+| Mac (M1 이후) | ✅ | ✅ macOS 14 이상 |
+| Windows 10 · 11 (Intel · AMD) | ✅ | ✅ |
+| Linux (Ubuntu · Debian 등) | ✅ | ✅ |
+| Intel Mac, Windows ARM | 시험하지 않음 | ❌ MinerU가 지원하지 않음 |
+
+Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux에서는 GitHub의 컴퓨터(Windows Server 2025, Ubuntu 24.04)로 스크립트와 PDF 추출을 자동 검사했고, 개인 PC에서 Claude Code로 끝까지 써 보는 시험은 아직 하지 못했습니다. 안 되는 곳이 있으면 [Issues](https://github.com/minsungk02/paper2me/issues)에 알려 주세요.
 
 새 버전은 자동으로 받아지지 않습니다. 터미널에서 `claude plugin update paper2arch@paper2me`(번역은 `paper2ko@paper2me`)를 실행하고 Claude Code를 다시 시작하세요.
 

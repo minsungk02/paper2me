@@ -17,14 +17,15 @@ Mixtral 8x7B, made with one command and corrected the same way. The equation car
 
 ## Requirements
 
+You only need [Claude Code](https://claude.com/claude-code) and [Git](https://git-scm.com/downloads) up front. On the first run Claude checks for the rest and offers to install what is missing. If a command needs an administrator password (for example, installing [Homebrew](https://brew.sh) on a Mac that does not have it), Claude gives it to you to run.
+
 | Program | Used for | Without it |
 |---|---|---|
-| Claude Code | running the skill | does not work |
 | Python 3.9+ | building the HTML | does not work |
-| poppler (`brew install poppler`) | reading PDF pages as images | Claude asks before installing it |
-| Google Chrome | checking the finished sheet | you still get the HTML, unchecked |
+| poppler | reading PDF pages as images | does not work |
+| Chrome or Edge | checking the finished sheet | you still get the HTML, unchecked |
 
-Tested on macOS only. The HTML needs an internet connection to render equations (KaTeX CDN).
+Works on macOS, Windows and Linux. On macOS it has been used on real papers from start to finish. On Windows and Linux the scripts pass automated tests on GitHub's machines (Windows Server 2025, Ubuntu 24.04), but a full run with Claude Code on a personal PC has not been tested yet. The HTML needs an internet connection to render equations (KaTeX CDN).
 
 ## Install
 

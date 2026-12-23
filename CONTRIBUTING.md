@@ -10,7 +10,10 @@ claude --plugin-dir ./plugins/paper2arch
 ```bash
 bash tests/smoke.sh
 ```
-`result OK`가 나와야 한다. 플러그인 형식, 예시 시트 빌드, 잘못된 시트를 점검이 잡는지, 개인 경로·이메일이 섞이지 않았는지 본다.
+`result OK`가 나와야 한다. 플러그인 형식, 예시 시트 빌드, 잘못된 시트를 점검이 잡는지, 개인 경로·이메일이 섞이지 않았는지 본다. Windows에서는 Git Bash로 돌린다.
+
+올리면 GitHub Actions의 `check`가 같은 검사를 Windows(Chrome · Edge), Ubuntu, macOS에서 돌리고 스크린샷을 남긴다. 글꼴이 달라 한 OS에서만 글이 상자를 넘을 수 있으니, 모양을 고쳤으면 스크린샷도 본다.
+MinerU 버전이나 `extract.py`, 설치 명령을 고쳤으면 `mineru`도 돌린다(처음 설치부터 추출까지. Actions에서 직접 누르거나 `mineru-test` 브랜치에 올린다).
 
 ## 그리기 라이브러리(`assets/paperfig.js`)를 고칠 때
 1. 새 모양은 먼저 fig.js 안의 지역 helper로 만든다. **두 번째 논문에서 다시 필요해지면** `F.*` 부품으로 올린다(한국어 JSDoc 한 줄, 인자는 객체 하나, 반환은 anchors).
@@ -32,7 +35,7 @@ CC BY 또는 CC0 논문만 넣는다. arXiv 초록 쪽의 "view license"에서 �
 2. PNG: 2배 해상도로 찍은 뒤 그림 부분만 자른다. `build.py --shot`은 1배에 전체 시트라 README에는 쓰지 않는다.
    ```bash
    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --virtual-time-budget=9000 --force-device-scale-factor=2 --window-size=1160,2800 --screenshot=/tmp/a.png "file://$PWD/demo/<이름>.html"
-   sips -c <높이> 2320 --cropOffset 1 0 /tmp/a.png --out demo/<이름>.png
+   python3 plugins/paper2arch/skills/paper2arch/scripts/build.py --zoom 0,2,2320,<높이> /tmp/a.png && mv /tmp/a.zoom.png demo/<이름>.png
    ```
 3. DETR 한국어 시트를 고쳤으면 `detr.ko.eq.png`(같은 화면의 식 카드 부분)와 `img/banner.png`도 다시 만든다. 배너는 `demo/img/banner.html`을 `--window-size=1280,460 --default-background-color=00000000`으로 찍는다.
 4. 번역 예시: `demo/mixtral-src/translation.md`, `translate.py`, `translation.css`, `anno.js` 가운데 하나라도 고쳤으면 다시 만든다. `smoke.sh`가 다르면 알려 준다.

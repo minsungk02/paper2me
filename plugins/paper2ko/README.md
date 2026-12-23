@@ -9,22 +9,24 @@
 
 ## 준비물
 
+미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. 나머지는 처음 실행할 때 Claude가 확인하고, 없는 것만 물어본 뒤 대신 설치합니다. 관리자 암호가 필요한 것은 입력할 명령을 알려 줍니다(Mac에 [Homebrew](https://brew.sh)가 없을 때 등).
+
 | 프로그램 | 쓰는 곳 | 없으면 |
 |---|---|---|
-| Claude Code | 실행 | 쓸 수 없음 |
 | Python 3.9 이상 | HTML 만들기, 누락 점검 | 쓸 수 없음 |
-| [MinerU](https://github.com/opendatalab/MinerU) 4.x | PDF에서 본문 · 수식 · 그림 꺼내기 | 설치할지 먼저 물어봄 |
-| poppler (`brew install poppler`) | PDF 쪽을 그림으로 읽기 | 설치할지 먼저 물어봄 |
-| Google Chrome | 수식이 깨지지 않았는지 점검 | HTML은 만들어지고 점검만 빠짐 |
+| [MinerU](https://github.com/opendatalab/MinerU) 4.1.3 | PDF에서 본문 · 수식 · 그림 꺼내기 | 쓸 수 없음 |
+| poppler | PDF 쪽을 그림으로 읽기 | 쓸 수 없음 |
+| Chrome이나 Edge | 수식이 깨지지 않았는지 점검 | HTML은 만들어지고 점검만 빠짐 |
 
-**MinerU는 용량이 큽니다.** 프로그램과 모델을 합쳐 몇 GB를 내려받고, 메모리 16GB 이상인 Apple Silicon Mac을 권합니다. 추출은 내 컴퓨터에서 돌고(MinerU에 원격 서버를 따로 설정했다면 그 서버를 씁니다), 번역할 때는 Claude가 논문 내용을 읽습니다.
+**용량이 큰 것은 MinerU 하나입니다.** 프로그램과 모델을 합쳐 Mac은 3GB 남짓, Windows와 Linux는 1.5GB쯤 자리를 차지합니다. 추출은 내 컴퓨터에서 돌고(MinerU에 원격 서버를 따로 설정했다면 그 서버를 씁니다), 번역할 때는 Claude가 논문 내용을 읽습니다.
 
-```bash
-brew install uv
-uv tool install --python 3.12 "mineru==4.1.3"
-```
+| 컴퓨터 | 되나요 |
+|---|---|
+| Mac (M1 이후, macOS 14 이상) | 됩니다. 메모리 16GB 이상을 권합니다 |
+| Windows 10 · 11 (Intel · AMD), Linux | 됩니다. 그래픽카드가 없어도 됩니다 |
+| Intel Mac, macOS 13 이하, Windows ARM (Snapdragon) | **안 됩니다.** MinerU가 지원하지 않습니다 |
 
-macOS에서만 확인했습니다. 결과 HTML은 수식을 그릴 때 인터넷(KaTeX CDN)을 씁니다.
+어디까지 시험했는지는 [첫 화면](../../README.md#설치)에 있습니다. 결과 HTML은 수식을 그릴 때 인터넷(KaTeX CDN)을 씁니다.
 
 ## 설치
 
@@ -62,4 +64,5 @@ Claude Code 안에서 두 줄을 차례로 입력합니다.
 - 자동 점검은 **빠진 것**을 찾을 뿐, 뜻을 제대로 옮겼는지는 보지 못합니다. 중요한 문장은 원문과 함께 보세요.
 - 참고문헌 목록은 싣지 않습니다. 본문의 인용 번호는 그대로 남습니다.
 - 필기는 브라우저에 저장됩니다. 도구 막대의 "HTML 저장"을 누르면 필기가 든 파일로 남길 수 있습니다. 번역을 고치거나 점검하면 `translation.html`이 새로 만들어지니, 필기가 든 파일은 다른 이름으로 저장하세요.
+- 글자 위에 한 필기는 운영체제가 다른 컴퓨터에서 열거나 PDF로 인쇄하면 위치가 어긋날 수 있습니다. 줄이 나뉘는 자리가 달라지기 때문입니다.
 - 번역본에는 논문의 본문과 그림이 통째로 들어 있습니다. 혼자 읽는 용도로 쓰고, 공개하려면 논문의 라이선스를 먼저 확인하세요.

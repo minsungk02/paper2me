@@ -13,14 +13,15 @@
 
 ## 준비물
 
+미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. 나머지는 처음 실행할 때 Claude가 확인하고, 없는 것만 물어본 뒤 대신 설치합니다. 관리자 암호가 필요한 것은 입력할 명령을 알려 줍니다(Mac에 [Homebrew](https://brew.sh)가 없을 때 등).
+
 | 프로그램 | 쓰는 곳 | 없으면 |
 |---|---|---|
-| Claude Code | 실행 | 쓸 수 없음 |
 | Python 3.9 이상 | HTML 만들기 | 쓸 수 없음 |
-| poppler (`brew install poppler`) | PDF 쪽을 그림으로 읽기 | 설치할지 먼저 물어봄 |
-| Google Chrome | 완성된 시트 자동 점검 | HTML은 만들어지고 점검만 빠짐 |
+| poppler | PDF 쪽을 그림으로 읽기 | 쓸 수 없음 |
+| Chrome이나 Edge | 완성된 시트 자동 점검 | HTML은 만들어지고 점검만 빠짐 |
 
-macOS에서만 확인했습니다. 결과 HTML은 수식을 그릴 때 인터넷(KaTeX CDN)을 씁니다.
+macOS, Windows, Linux에서 씁니다. 어디까지 시험했는지는 [첫 화면](../../README.md#설치)에 있습니다. 결과 HTML은 수식을 그릴 때 인터넷(KaTeX CDN)을 씁니다.
 
 ## 설치
 

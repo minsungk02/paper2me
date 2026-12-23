@@ -50,6 +50,10 @@ N=${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN)}; i=0; turn() { i=$((i + 
 for f in "$K"/examples/*.fig.js demo/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & turn; done
 for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & turn; done
 wait
+for n in detr.ko detr.en mixtral.ko mixtral.en wote; do   # 내려받아 보는 예시가 지금의 fig.js·라이브러리로 만든 것과 같은지
+  d=demo/$n.html; [ $n = wote ] && d=demo/wote.ko.html
+  cmp -s "$T/$n.html" "$d" && ok "$d" || bad "$d is stale (CONTRIBUTING.md)"
+done
 [ -n "${SHOTS:-}" ] && mkdir -p "$SHOTS" && for f in "$K"/examples/*.fig.js demo/*.fig.js; do cp "$T/$(basename "$f" .fig.js).png" "$SHOTS/"; done
 $PY "$K/scripts/build.py" --zoom 300,200,500,400 "$T/toy-dual.png" | grep -q "(500×400)" && ok "--zoom" || bad "--zoom"
 
@@ -140,7 +144,10 @@ $PY "$KO/translate.py" "$T/mixtral-src" --no-open > "$T/demo.log" 2>&1
 cmp -s "$T/mixtral-src/translation.html" demo/mixtral.translation.html && ok "demo/mixtral.translation.html" || bad "demo/mixtral.translation.html is stale (CONTRIBUTING.md)"
 
 # 5) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
-if grep -rnE '/Users/[A-Za-z]|/home/[a-z]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero|paper-(read|render|wrap|translate)' -i --exclude-dir=.git --exclude-dir=__pycache__ --exclude=smoke.sh . > "$T/priv.log"; then
+priv() { grep -rnE "$@" -i --exclude-dir=.git --exclude-dir=__pycache__ --exclude=smoke.sh . >> "$T/priv.log"; }
+priv '[/\\]Users[/\\][^/\\ <]|/home/[^/ <]'   # 이미지 속까지 본다. Windows의 역슬래시와 한글 이름도
+priv '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero|paper-(read|render|wrap|translate)' -I   # 글 파일만: 이미지의 바이트가 우연히 이메일처럼 보인다
+if [ -s "$T/priv.log" ]; then
   bad "personal paths or addresses"; cut -c1-200 "$T/priv.log"
 else ok "no personal paths or addresses"; fi
 

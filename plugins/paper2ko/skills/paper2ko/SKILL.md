@@ -18,7 +18,7 @@ argument-hint: <논문 폴더 또는 PDF> [번역할 절 범위, 예: 3 또는 3
 2. **프로그램**: 아래를 확인하고, 없는 것만 무엇이 왜 필요한지 말한 뒤 동의를 받아 설치한다. 명령은 macOS·Linux·Windows(PowerShell)에서 같다. 경로는 큰따옴표로 감싸고 `/`로 쓴다.
    - **Python 3.9 이상**: `python3 --version`. 안 되거나 3.9보다 낮으면 `python`, `py -3` 순서로 보고, 되는 이름을 아래 명령의 `python3` 자리에 쓴다(Windows의 `python3`는 Store로 보내는 빈 이름일 수 있다).
    - **poppler**(PDF 쪽 읽기): `pdftoppm -v`
-   - **MinerU**(본문·수식·그림 추출): `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" --check`. 없으면 설치 방법이 나온다. 모델까지 합쳐 몇 GB를 내려받으므로 반드시 먼저 묻는다. Intel Mac과 Windows ARM에는 설치되지 않으니, 그런 컴퓨터면 그렇다고 말하고 멈춘다.
+   - **MinerU**(본문·수식·그림 추출): `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" --check`. 없으면 설치 방법이 나온다. 모델까지 합쳐 몇 GB를 내려받으므로 반드시 먼저 묻는다. Intel Mac, macOS 13 이하, Windows ARM에는 설치되지 않으니, 그런 컴퓨터면 그렇다고 말하고 멈춘다.
    - Chrome · Edge · Chromium 가운데 하나(수식 렌더링 점검). 스크립트가 알아서 찾는다. 없어도 HTML은 만들 수 있으니 설치를 권하지 않는다.
 
    | | macOS | Windows | Ubuntu · Debian |
@@ -29,8 +29,10 @@ argument-hint: <논문 폴더 또는 PDF> [번역할 절 범위, 예: 3 또는 3
 
    - Linux의 uv: `curl -LsSf https://astral.sh/uv/install.sh | sh`
    - `sudo`나 관리자 암호가 필요한 명령은 사용자에게 직접 실행해 달라고 한다.
-   - Windows에서 설치했으면 Claude Code를 닫았다가 다시 열고 같은 명령을 다시 입력하라고 말하고 멈춘다. 켜져 있던 Claude Code는 새 프로그램을 찾지 못한다.
-3. **추출**: `extracted/paper.md`가 없으면 `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" "<논문 폴더>"`를 **백그라운드로** 돌린다(보통 1분 안쪽이지만 첫 실행은 모델을 내려받고, GPU가 없으면 몇 분이 걸린다).
+   - Mac에 `brew`가 없으면 https://brew.sh 의 설치 명령을 사용자에게 직접 실행해 달라고 한다.
+   - Windows에 Python이 없으면 MinerU도 없다고 보고 Python·poppler·uv를 **한 번에** 설치한다. 다시 여는 일이 한 번으로 끝난다.
+   - Windows에서 설치했으면 **터미널 창까지 모두 닫고 새 창에서** Claude Code를 열어(VS Code나 데스크톱 앱이면 그 앱을 완전히 종료했다가 다시 열어) 같은 명령을 다시 입력하라고 말하고 멈춘다. 같은 창에서 Claude Code만 다시 켜면 새 프로그램을 찾지 못한다. MinerU는 다시 연 뒤에 설치하고, 그 뒤에는 다시 열지 않고 이어서 한다(스크립트가 설치 위치를 직접 찾는다).
+3. **추출**: `extracted/paper.md`가 없으면 `python3 "${CLAUDE_SKILL_DIR}/scripts/extract.py" "<논문 폴더>"`를 **백그라운드로** 돌린다(보통 1분 안쪽이지만 첫 실행은 모델을 내려받고, GPU가 없으면 몇 분이 걸린다). 모델을 받는 동안에는 파일 크기가 0으로, 진행률이 그대로 보인다. 인터넷이 느리면 수십 분도 걸리니 멈춘 줄 알고 끊지 않는다.
    Windows·Linux에서는 가벼운 `basic`으로 뽑는다. 식이나 표가 많이 깨졌고 GPU가 있으면 `--tier standard --force`로 다시 뽑아 본다(모델을 더 내려받으니 먼저 묻는다).
 4. **분량**: `python3 "${CLAUDE_SKILL_DIR}/scripts/translate.py" "<논문 폴더>" --plan` → 절별 줄 범위와 문단·식·그림·표 수, 그림·표·식이 있는 쪽과 이미지 파일. 이 표가 번역 순서이자 분량 기준이다.
 5. `translation.md`가 이미 있으면 덮어쓰지 않는다. 맨 위 용어표와 마지막 절을 읽고 **이어서** 번역한다.
