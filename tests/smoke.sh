@@ -144,7 +144,7 @@ $PY - "$T/ko/ko-ok" <<'P' && ok "ko PDF" || { bad "ko PDF"; cat "$T/pdf.log"; }
 import re, sys
 from pathlib import Path
 names = sorted(p.name for p in Path(sys.argv[1]).glob('translation*')); d = Path(sys.argv[1], 'translation_EchoMatch.pdf').read_bytes()
-print(names, len(d)) if len(names) == 5 and sum('필기' in n for n in names) == 2 and d[:4] == b'%PDF' and re.search(rb'/Type\s*/Page\b', d) and b'/Outlines' in d else sys.exit(f'{names} {d[:20]}')
+None if len(names) == 5 and sum('필기' in n for n in names) == 2 and d[:4] == b'%PDF' and re.search(rb'/Type\s*/Page\b', d) and b'/Outlines' in d else sys.exit(ascii(names) + repr(d[:20]))
 P
 expect_ko ko-ok "^result UNCHECKED"
 expect_ko ko-ok "^result UNCHECKED" dead

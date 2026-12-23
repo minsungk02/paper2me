@@ -2,7 +2,7 @@
 // 원작: Li et al., "End-to-End Driving with Online Trajectory Evaluation via BEV World Model", https://arxiv.org/abs/2504.01941
 //       CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 논문의 Figure 2를 바탕으로 다시 그리고 shape·내부 구조·한국어 설명을 더했다.
 // 근거: PDF p.3–5 Fig.2 · Eq.1–10, p.6 Sec 4.2. 그림 shape = 숫자 값 + 옆에 작은 회색 논문 기호.
-// 값의 출처: 논문(파랑) 256×1024, 64 m, N=256, h=w=8 (p.4), world model 2층, reward 1+5 · 코드(초록) T=8, c=256, K=1, L=8, FFN 폭 · 그 값으로 계산(회색) (K+1)c, 2c
+// 값의 출처: 논문(파랑) 256×1024, 64 m, N=256, h=w=8 (p.4), world model 2층, reward 1+5 · 코드(초록) T=8, c=256, K=1, L=8, FFN 폭 · 그 값으로 계산(회색) (K+1)c, 2c, hw+1
 // 공개 코드: 논문 p.1에 적힌 주소. src의 파일은 navsim/agents/WoTE/ 아래 (config = configs/default.py)
 PaperFig.render({
   lang: 'ko',
@@ -56,11 +56,10 @@ PaperFig.render({
     F.line([m2.bottom, [175, DY]]);
     F.shape({ x: 169, y: 482, text: '256×256', note: 'TE(τ)', anchor: 'end', ...code('WoTE_model.py:97') });
     const rf = F.transformer({
-      cx: 175, y: DY, kind: 'decoder', title: 'Trajectory\nRefinement', rep: '', badge: 1,
+      cx: 175, y: DY, kind: 'decoder', title: 'Trajectory\nRefinement', rep: '×3', repKind: 'code', repSrc: 'default.py:75', badge: 1,
       self: { sub: 'attention map 256×256 · 후보끼리' },
       cross: { sub: 'map 256×64 (N×hw)', q: 'Q 256×256', ...code(BEV) }, ffn: { label: 'FFN 256 → 1024 → 256', ...code('default.py:74 · WoTE_model.py:190') },
     });
-    F.shape({ x: rf.r - 7, y: rf.t + 10, anchor: 'end', text: '×3', ...code('default.py:75') });
     F.arrow([bev.bottom, [100, 216], [24, 216], [24, rf.kvIn[1]], rf.kvIn]);                 // B_t → K,V
     F.shape({ x: 30, y: 228, text: '64×256', note: 'hw×c', ...code(BEV) });
     F.shape({ x: 30, y: rf.kvIn[1] - 10, text: '64×256', ...code(BEV) });
@@ -134,15 +133,15 @@ PaperFig.render({
     F.chip({ x: 572, y: 53, tex: '(\\mathbf B_t,\\mathbf a^i_t)' });
     F.text({ x: 686, y: 56, text: 'state–action pair', size: 10 });
     F.text({ x: 686, y: 70, text: '후보마다 한 쌍, 256쌍 병렬', size: 8.5, color: '#888' });
-    F.arrow([bIn.bottom, [cx, 118]]); F.shape({ x: cx + 6, y: 100, text: '65×256', note: '(hw+1)×c', ...code('WoTE_model.py:91 · WoTE_model.py:92') });
+    F.arrow([bIn.bottom, [cx, 118]]); F.shape({ x: cx + 6, y: 100, text: '65×256', note: '(hw+1)×c', kind: 'est' });
     F.chip({ x: 594, y: 100, tex: '\\mathbf F_i' });
     const wm = F.transformer({
       cx, y: 118, kind: 'encoder', title: 'BEV World\nModel', rep: '×2', badge: 2,
-      self: { sub: 'map 65×65 = (hw+1)²', ...code('WoTE_model.py:91') }, ffn: { label: 'FFN 256 → 512 → 256', ...code('WoTE_model.py:45 · WoTE_model.py:103') },
+      self: { sub: 'map 65×65 = (hw+1)²', kind: 'est' }, ffn: { label: 'FFN 256 → 512 → 256', ...code('WoTE_model.py:45 · WoTE_model.py:103') },
     });
     const aOut = F.tokens({ x: 428, y: 345, n: 1, color: ORG });
     const bOut = F.tokens({ x: 446, y: 345, n: 6, color: YEL });
-    F.arrow([wm.bottom, [cx, 339]]); F.shape({ x: cx + 6, y: 325, text: '65×256', note: '(hw+1)×c', ...code('WoTE_model.py:91 · WoTE_model.py:92') });
+    F.arrow([wm.bottom, [cx, 339]]); F.shape({ x: cx + 6, y: 325, text: '65×256', note: '(hw+1)×c', kind: 'est' });
     F.chip({ x: 526, y: 365, tex: '(\\mathbf B^i_{t+1},\\mathbf a^i_{t+1})', anchor: 'l' });
     F.arrow([bOut.right, [625, 345], [625, 74], [bIn.r + 2, 74]], { color: 'purple' });  // recurrent
     F.text({ x: 633, y: 196, text: '예측을 다시 입력\n(recurrent, K step)', size: 9, color: PUR, anchor: 'start' });

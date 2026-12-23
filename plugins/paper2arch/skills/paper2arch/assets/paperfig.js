@@ -316,9 +316,9 @@
       /** Transformer 블록 (내부까지). cx = 블록 열 가운데, y = 위쪽 입력점.
        *  layers: ['self','ffn'](encoder 기본) | ['self','cross','ffn'](decoder 기본).
        *  self.sub / cross.sub = attention map shape, cross.q = Q shape 글자, cross.kv = K,V 글자, ffn.label.
-       *  self·cross·ffn의 kind·src = 거기 적은 값의 출처 (shape와 같다. cross는 sub와 Q에 함께).
+       *  self·cross·ffn의 kind·src = 거기 적은 값의 출처 (shape와 같다. cross는 sub와 Q에 함께). 층 수의 출처는 repKind·repSrc.
        *  반환: bottom(출력점), kvIn(cross-attn 왼쪽 K,V 입력점), l/r(점선 테두리 좌우). */
-      transformer({ cx, y, bw = 150, kind = 'encoder', title, rep = '×L', badge, layers, self = {}, cross = {}, ffn = {} }) {
+      transformer({ cx, y, bw = 150, kind = 'encoder', title, rep = '×L', repKind, repSrc, badge, layers, self = {}, cross = {}, ffn = {} }) {
         const col = OUTLINE[kind] || OUTLINE.other;
         const bl = cx - bw / 2, br = cx + bw / 2, rail = br + 12, ol = bl - 10, orr = rail + 10;
         title = title || (kind === 'encoder' ? 'Transformer\nencoder' : 'Transformer\ndecoder');
@@ -361,7 +361,7 @@
         const yEnd = cur + 12; F.line([[cx, cur], [cx, yEnd]]);
         mk('rect', { x: ol, y, width: orr - ol, height: yEnd - 4 - y, rx: 8, fill: 'none', stroke: col, 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, G.back);
         addText(G.top, ol + 7, y + 15, title, { size: 10, weight: 700, color: col, anchor: 'start' });
-        const rt = rep ? addText(G.top, orr - 7, y + 10, rep, { size: 10, weight: 700, color: col, anchor: 'end' }) : null;
+        const rt = rep ? useCode(repKind, addText(G.top, orr - 7, y + 10, rep, { size: 10, weight: 700, color: col, anchor: 'end', ...KIND[repKind] }), rep, repSrc) : null;
         if (badge != null) {   // 배지가 반복 횟수(×12)를 가리지 않게 왼쪽으로 민다
           const bw2 = badgeWidth(badge) / 2;
           F.badge({ x: Math.min(orr - 40, (rt ? rt.getBBox().x : orr - 7) - 4 - bw2), y: y + 11, n: badge });
