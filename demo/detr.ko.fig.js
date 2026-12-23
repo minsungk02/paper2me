@@ -2,7 +2,7 @@
 // 원작: Carion et al., "End-to-End Object Detection with Transformers", https://arxiv.org/abs/2005.12872 (v3).
 //       CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). 논문의 Figure 2를 바탕으로 다시 그리고
 //       Fig. 10(transformer 내부) · Fig. 8(mask head) · Sec 3.1 / A.1 / A.2의 식을 끼워 넣었다.
-// 사진: Fig. 5(p.12)의 일부. 논문은 바탕 사진을 퍼블릭 도메인 사진이라고 밝혔다 (각주 3, p.14).
+// 사진: Fig. 5(p.12)의 일부. 논문은 바탕 사진의 출처로 piqsels.com 주소만 적었다 (각주 3, p.14, NOTICE 참고).
 // 근거 쪽수는 arXiv v3 기준: p.5–7 Sec 3, p.8–10 Sec 4, p.15 Sec 4.4, p.20–23 A.1–A.4, p.26 Listing 1.
 // 색: 패널은 역할별 색 표. 주황 글자·확대 칸 = 그림 원본(Fig. 2)에 없던 내용.
 PaperFig.render({

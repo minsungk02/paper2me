@@ -27,7 +27,7 @@ MinerU 버전이나 `extract.py`, 설치 명령을 고쳤으면 `mineru`도 돌�
 
 ## 예시 논문을 넣을 때
 CC BY 또는 CC0 논문만 넣는다. arXiv 초록 쪽의 "view license"에서 확인하고, fig.js 머리 주석과 [demo/NOTICE](demo/NOTICE)에 원작·라이선스·바꾼 점을 적는다.
-논문 속 사진은 제3자의 것일 수 있다. **논문이 사진의 출처와 자유 이용 조건을 밝힌 것만** 넣고 [demo/NOTICE](demo/NOTICE)에 적는다(예: DETR Fig. 5).
+논문 속 사진은 제3자의 것일 수 있다. **출처와 자유 이용 조건을 확인할 수 있는 것만** 넣고 [demo/NOTICE](demo/NOTICE)에 적는다.
 `demo/`의 구조도 PNG는 fig.js로, `mixtral.translation.png`는 `demo/mixtral-src/`로 만든 것이다. fig.js를 고치면 함께 다시 만든다(아래 "예시 그림 다시 만들기"). 결과 HTML은 GitHub에서 화면으로 보이지 않으니 올리지 않는다. fig.js와 `mixtral-src/`는 `smoke.sh`가 매번 만들어 보는 검사 재료라 지우지 않는다. WoTE의 원본은 `plugins/paper2arch/skills/paper2arch/examples/wote.fig.js`다.
 
 ## 예시 그림 다시 만들기

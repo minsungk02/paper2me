@@ -7,7 +7,7 @@ DETR (detr.*, img/banner.png)
   License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
   Changes: figures redrawn, tensor shapes, block internals and explanations added.
   img/detr-fig2.png and img/banner.png show part of the paper's original Figure 2, without the seagull photo in that figure.
-  Photos (img/detr-fig5-*, also inside the sheets and img/banner.png): cropped from Figure 5 of the paper. The paper credits the base picture as a public domain photo:
+  Photos (img/detr-fig5-*, also inside the sheets and img/banner.png): cropped from Figure 5 of the paper. For the base picture the paper gives only this address, which itself says "public-domain-photo":
   https://www.piqsels.com/en/public-domain-photo-jzlwu
 
 Mixtral (mixtral.*, img/pipeline.gif)

@@ -1,7 +1,7 @@
 // DETR architecture + equation sheet (paper2arch, English).
 // Source: Carion et al., "End-to-End Object Detection with Transformers", https://arxiv.org/abs/2005.12872 (v3, 28 May 2020).
 //   License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Changes: figures redrawn, shapes, block internals and explanations added.
-//   Photos: crops of Fig. 5 (p.12); the paper credits its base picture as a public domain photo (footnote 3, p.14).
+//   Photos: crops of Fig. 5 (p.12); for the base picture the paper gives only a piqsels.com address (footnote 3, p.14; see NOTICE).
 //   Fig. 2 (p.7) redrawn, plus Fig. 10 / A.1 (p.20-22) attention internals, Sec 3.1 + A.2 losses, Fig. 8 (p.15) panoptic head.
 // Shapes: channels x count as in the paper (d x HW, d x N). Numbers = Listing 1 example input 800x1200 (p.26), d=256, N=100, M=8, 6+6 layers (p.10, A.4).
 // Colours: band 1 follows Fig. 2 (queries red/green/yellow/blue); blocks use role colours; orange = not in Fig. 2.

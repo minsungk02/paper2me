@@ -58,5 +58,5 @@ To get a new version later, run `claude plugin update paper2arch@paper2me` in a 
 ## Good to know
 
 - Claude copies equations and numbers from the PDF by reading it, and it can get them wrong. The automatic check only looks at rendering and badges. The content is compared with the paper once more by a second AI that did not make the sheet, but it can still miss things. Check anything important against the page number on the card.
-- A full run, including that second look, took 7 minutes and about 2.5 US dollars at API list price for a 13-page paper, and 14 minutes and about 4.1 dollars for a 26-page one (Claude Opus 5.5, one run each). On a subscription it counts toward your usage limit instead. Run `/usage` afterwards to see what you used.
-- Before publishing a sheet you made, check the paper's license. A sheet contains a drawing based on the paper's figure, and its equations. It may also contain original figures or photos from the paper, and photos can belong to someone other than the authors.
+- A full run, including that second look, took 7 minutes and about 2.5 million tokens (mostly cache reads) for a 13-page paper, and 14 minutes and about 5 million for a 26-page one (Claude Opus 5.5, one run each). Run `/usage` afterwards to see what you used.
+- Before you send a sheet to others or publish it, check the paper's license. A sheet contains a drawing based on the paper's figure, and its equations. It may also contain original figures or photos from the paper, and photos can belong to someone other than the authors.

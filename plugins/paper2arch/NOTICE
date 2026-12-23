@@ -1,0 +1,10 @@
+The MIT license of this plugin does not cover the content of the paper below.
+
+WoTE (skills/paper2arch/examples/wote.fig.js)
+  Yingyan Li, Yuqi Wang, Yang Liu, Jiawei He, Lue Fan, Zhaoxiang Zhang.
+  "End-to-End Driving with Online Trajectory Evaluation via BEV World Model", 2025. https://arxiv.org/abs/2504.01941
+  License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Changes: Figure 2 redrawn, tensor shapes, block internals and Korean explanations added.
+
+EchoMatch (skills/paper2arch/examples/toy-dual.fig.js), Unfold (skills/paper2arch/examples/unfold.fig.js)
+  Made-up models written for this repository. Not real papers.
