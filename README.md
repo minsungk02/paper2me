@@ -22,10 +22,10 @@
 <table>
   <tr><th width="200">스킬</th><th width="560">하는 일</th><th width="240">결과 언어</th></tr>
   <tr><td><a href="plugins/paper2arch/README.ko.md"><b>paper2arch</b></a></td><td>논문 PDF → 구조도 한 장 + 모든 식 카드</td><td>한국어 · 영어</td></tr>
-  <tr><td><a href="plugins/paper2ko/README.md"><b>paper2ko</b></a></td><td>논문 PDF → 전체 한국어 번역본 + 필기 도구</td><td>한국어</td></tr>
+  <tr><td><a href="plugins/paper2ko/README.md"><b>paper2ko</b></a></td><td>논문 PDF → 전체 한국어 번역본 (HTML + PDF)</td><td>한국어</td></tr>
 </table>
 
-> **English** — Claude Code skills that make research papers easier to read. `paper2arch` turns a paper PDF into a one-page architecture diagram with tensor shapes and every equation, in English or Korean. `paper2ko` translates a whole paper into Korean. [Read the English guide →](plugins/paper2arch/README.md)
+> **English** — Claude Code skills that make research papers easier to read. `paper2arch` turns a paper PDF into a one-page architecture diagram with tensor shapes and every equation, in English or Korean. `paper2ko` translates a whole paper into Korean, as HTML and PDF. [Read the English guide →](plugins/paper2arch/README.md)
 
 ## 이렇게 동작해요
 
@@ -33,7 +33,7 @@
 
 <sub>예시 논문: [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (Jiang et al., 2024, CC BY 4.0). 그림은 다시 그리고 본문은 번역했습니다. 자세한 출처는 [demo/NOTICE](demo/NOTICE)에 있습니다.</sub>
 
-실제로는 논문 한 편에 10분 안팎이 걸립니다([시간과 토큰](#시간과-토큰)). 자동 점검에서 고칠 곳이 나오면 앞 단계로 돌아가 고칩니다.
+실제로는 논문 한 편에 5~20분이 걸립니다([시간과 토큰](#시간과-토큰)). 자동 점검에서 고칠 곳이 나오면 앞 단계로 돌아가 고칩니다.
 
 - **paper2arch**는 식이 제대로 그려졌는지, 번호가 서로 맞는지, 그림 밖으로 나간 것이 없는지를 봅니다.
 - **paper2ko**는 절, 식, 그림, 표, 인용 번호, 숫자 가운데 빠진 것이 없는지를 봅니다.
@@ -93,7 +93,13 @@
 
 [![Mixtral 한국어 번역본](demo/mixtral.translation.png)](demo/mixtral.translation.png)
 
-부록까지 모두 옮기고, 원문에 앞뒤가 안 맞는 곳이 있으면 고치지 않고 역주로 알려 줍니다. 실제 결과는 HTML 파일 하나이고, 브라우저에서 열어 펜, 형광펜, 메모로 필기할 수 있습니다.
+부록까지 모두 옮기고, 원문에 앞뒤가 안 맞는 곳이 있으면 고치지 않고 역주로 알려 줍니다. 같은 번역본이 두 가지 파일로 나오니 **공부하던 방식대로** 골라 쓰면 됩니다.
+
+<table>
+  <tr><th width="200">파일</th><th width="800">이럴 때</th></tr>
+  <tr><td><b>HTML</b></td><td>컴퓨터에서 바로 읽을 때. 브라우저에서 열어 펜, 형광펜, 메모로 필기합니다</td></tr>
+  <tr><td><b>PDF</b></td><td>Zotero나 Goodnotes에 넣어 원문 논문처럼 필기할 때. 목차와 글자 선택이 됩니다</td></tr>
+</table>
 
 이 예시도 번역한 뒤 원문과 대조해 표현과 그림 몇 곳을 손본 것입니다.
 
@@ -116,7 +122,7 @@
 <table>
   <tr><th width="400">쓰는 프로그램</th><th width="300">paper2arch</th><th width="300">paper2ko</th></tr>
   <tr><td>Python 3.9 이상, poppler (PDF 읽기)</td><td>필요</td><td>필요</td></tr>
-  <tr><td>Chrome이나 Edge</td><td>자동 점검에 사용</td><td>수식 점검에 사용</td></tr>
+  <tr><td>Chrome이나 Edge</td><td>자동 점검에 사용</td><td>수식 점검과 PDF 만들기에 사용</td></tr>
   <tr><td>MinerU (모델까지 몇 GB)</td><td><b>필요 없음</b></td><td>필요</td></tr>
 </table>
 
@@ -130,7 +136,18 @@
 
 Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 GitHub의 컴퓨터로 자동 검사만 했고, 개인 PC에서 끝까지 써 보지는 못했습니다. 안 되는 곳이 있으면 [Issues](https://github.com/minsungk02/paper2me/issues)에 알려 주세요.
 
-새 버전은 자동으로 받아지지 않습니다. 터미널에서 `claude plugin update paper2arch@paper2me`(번역은 `paper2ko@paper2me`)를 실행하고 Claude Code를 다시 시작하세요.
+### 업데이트
+
+이미 쓰고 있다면 터미널에서 설치한 스킬만 업데이트하고 Claude Code를 다시 시작하세요. 만들어 둔 결과물은 그대로 있습니다.
+
+```
+claude plugin update paper2arch@paper2me
+```
+```
+claude plugin update paper2ko@paper2me
+```
+
+앞으로 저절로 받으려면 Claude Code에서 `/plugin`을 열고 **Marketplaces** 탭에서 `paper2me`의 자동 업데이트를 켜세요.
 
 ## 사용
 
@@ -146,7 +163,7 @@ Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 Gi
   <tr><td><code>/paper2ko ./my-paper 3.1-3.4</code></td><td>3.1절부터 3.4절까지만 번역</td></tr>
 </table>
 
-구조도는 그 폴더의 `figures/`에, 번역본은 `translation.html`로 생깁니다.
+구조도는 그 폴더의 `figures/`에, 번역본은 `translation.html`과 `translation_<논문>.pdf`로 생깁니다.
 
 결과물은 내 컴퓨터에만 저장됩니다. 다만 스킬이 읽은 논문 내용은 쓰고 있는 AI 회사(Claude Code면 Anthropic)로 보내지니, 심사 중이거나 공개되지 않은 원고는 넣지 마세요.
 
@@ -156,7 +173,7 @@ Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 Gi
 
 <table>
   <tr><th width="240">스킬</th><th width="380">Mixtral (13쪽)</th><th width="380">DETR (26쪽)</th></tr>
-  <tr><td>paper2arch</td><td><b>7분</b><br>출력 4.1만 · 입력 248만</td><td><b>14분</b><br>출력 7.7만 · 입력 489만</td></tr>
+  <tr><td>paper2arch</td><td><b>10분</b><br>출력 5.2만 · 입력 496만</td><td><b>18분</b><br>출력 9.2만 · 입력 887만</td></tr>
   <tr><td>paper2ko</td><td><b>5분</b><br>출력 3.6만 · 입력 219만</td><td><b>9분</b><br>출력 6.2만 · 입력 438만</td></tr>
 </table>
 

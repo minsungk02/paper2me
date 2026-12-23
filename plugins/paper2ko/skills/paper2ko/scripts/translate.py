@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""논문 전체 번역본(translation.md) → 단독 HTML, 그리고 원문 추출본과의 누락 점검. (먼저 extract.py)
+"""논문 전체 번역본(translation.md) → 단독 HTML과 PDF, 그리고 원문 추출본과의 누락 점검. (먼저 extract.py)
 
   python3 translate.py <논문 폴더 또는 PDF> --plan           원문 절별 줄 범위와 분량, 그림·표·식 목록 (번역 순서 잡기)
   python3 translate.py <논문 폴더 또는 PDF> --check          원문과 대조(절·식 번호·그림·표·인용·숫자·분량). 다 번역했으면 수식 렌더링까지 점검
   python3 translate.py <논문 폴더 또는 PDF> --check --math   일부만 번역했어도 수식 렌더링까지 점검
-  python3 translate.py <논문 폴더 또는 PDF>                  translation.html을 만들고 브라우저로 열기 (--no-open)
+  python3 translate.py <논문 폴더 또는 PDF>                  translation.html과 translation_<약칭>.pdf를 만들고 HTML을 브라우저로 열기 (--no-open)
 
 translation.md 형식(표준 마크다운 + LaTeX)은 SKILL.md에 있다.
 HTML은 그림을 내장한 파일 하나라 다른 곳으로 옮겨도 된다. 수식은 KaTeX(CDN)로 그리므로 인터넷이 없으면 LaTeX 원문이 보인다.
@@ -381,6 +381,14 @@ __ANNO__
 """
 
 
+def keep_annotated(path, stem, annotated):
+    """필기가 든 파일은 덮어쓰지 않고 이름을 바꿔 남긴다."""
+    if path.exists() and annotated(path.read_bytes()):
+        keep = next(p for n in range(1, 1000) if not (p := path.with_name(f"{stem} (필기{'' if n == 1 else f' {n}'}){path.suffix}")).exists())
+        path.rename(keep)
+        print(f"[translate] 필기가 든 파일은 남겨 둠: {show(keep)}")
+
+
 def build(folder):
     src = folder / "translation.md"
     if not src.exists():
@@ -402,6 +410,7 @@ def build(folder):
             header.append(f'<p class="{key}">{html.escape(meta[key])}</p>')
     body = page.body(blocks)
     out = folder / "translation.html"
+    keep_annotated(out, "translation", lambda d: b'id="anno-data"' in d)   # 도구 막대의 "HTML 저장"이 넣는 필기
     text = (PAGE.replace("__TITLE__", html.escape(f"{short} 전체 번역"))
                    .replace("__KATEX__", KATEX)
                    .replace("__CSS__", (ASSETS / "translation.css").read_text(encoding="utf-8").strip())
@@ -576,14 +585,16 @@ def find_browser():   # paper2arch의 build.py에도 같은 함수가 있다 (�
     return next((p for p in places if p and os.path.isfile(p)), None)
 
 
-def katex_check(out):
+def katex_check(out, pdf=None):
+    """수식이 다 그려졌는지 본다. pdf를 주면 그 경로에 PDF도 만든다. macOS에서는 띄울 때마다 Dock이 깜빡이므로 한 번에 한다."""
     browser = find_browser()
     if not browser:
         env = os.environ.get("PAPER2ME_BROWSER")
         return None, (f"PAPER2ME_BROWSER={env}을(를) 실행할 수 없어" if env else "Chrome·Edge·Chromium이 없어") + " 수식 렌더링 점검을 건너뜀 (브라우저로 열어 빨간 글자로 남은 수식이 없는지 확인)"
     try:
         r = subprocess.run([browser, "--headless=new", "--disable-gpu", "--virtual-time-budget=9000", "--dump-dom",
-                            out.resolve().as_uri()], capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+                            *([f"--print-to-pdf={pdf.resolve()}", "--no-pdf-header-footer", "--generate-pdf-document-outline"] if pdf else []),
+                            out.resolve().as_uri()], capture_output=True, encoding="utf-8", errors="replace", timeout=120)
     except subprocess.TimeoutExpired:
         return None, "브라우저가 응답하지 않아 수식 렌더링을 점검하지 못함"
     dom = r.stdout
@@ -598,6 +609,28 @@ def katex_check(out):
         return None, f"수식 {total_n}개가 하나도 그려지지 않음 (KaTeX CDN을 받지 못함: 인터넷 연결 확인)"
     return (not errors and done == total_n,
             f"수식 {total_n}개 중 렌더링 {done}개, KaTeX 오류 {len(errors)}개" + "".join(f"\n      - {e[:160]}" for e in errors[:10]))
+
+
+def make_pdf(folder, out):
+    """translation.html → translation_<약칭>.pdf. Zotero나 Goodnotes에 넣어도 어느 논문인지 알 수 있게 이름에 약칭을 넣는다."""
+    meta, _ = split_front((folder / "translation.md").read_text(encoding="utf-8"))
+    name = re.sub(r'[\\/:*?"<>|$]+', "-", meta.get("short") or folder.name).strip()[:60]
+    pdf = folder / f"translation_{name}.pdf"
+    new = folder / f"translation_{name}.new.pdf"
+    ok, msg = katex_check(out, new)
+    if ok is None or not new.is_file():   # 수식이 그려지지 않은 PDF는 남기지 않는다
+        if new.exists():
+            new.unlink()
+        print(f"[translate] PDF를 만들지 못함: {msg}\n[translate] HTML을 브라우저로 열어 인쇄 → PDF로 저장하면 같은 모양으로 나온다")
+        return
+    try:
+        # 브라우저가 만든 그대로가 아니면 필기한 것으로 본다
+        keep_annotated(pdf, f"translation_{name}", lambda d: b"/Producer (Skia/PDF" not in d or d.count(b"%%EOF") != 1)
+        os.replace(new, pdf)
+    except PermissionError:   # Windows는 다른 프로그램이 열고 있는 파일을 바꾸지 못한다
+        print(f"[translate] {pdf.name}을(를) 다른 프로그램이 열고 있어 {new.name}으로 저장함")
+        pdf = new
+    print(f"[translate] {show(pdf)} ({pdf.stat().st_size // 1024} KB, {msg})")
 
 
 def cmd_check(folder, math):
@@ -747,6 +780,7 @@ def main():
     if a.check:
         sys.exit(cmd_check(folder, a.math))
     out, _ = build(folder)
+    make_pdf(folder, out)
     if a.no_open:
         return
     if sys.platform == "darwin":

@@ -49,17 +49,18 @@ PaperFig.render({
     F.arrow([ego.left, cat.right]);
     F.shape({ x: 268, y: 437, text: '8 → Linear → 256', size: 8.5, anchor: 'middle', ...code('WoTE_model.py:40 · WoTE_model.py:58') });
     const m2 = F.box({ x: 175, y: 452, w: 80, h: 22, label: 'MLP', tone: 'orange', size: 11 });
-    F.arrow([cat.bottom, m2.top]); F.shape({ x: 169, y: 432, text: '256×512', anchor: 'end', ...code('WoTE_model.py:95') });
+    F.arrow([cat.bottom, m2.top]); F.shape({ x: 169, y: 432, text: '256×512', anchor: 'end', kind: 'est' });
 
     // Trajectory Refinement = TransformerDecoder ×3 (코드) → MLP head → ⊕
     const DY = 494;
     F.line([m2.bottom, [175, DY]]);
     F.shape({ x: 169, y: 482, text: '256×256', note: 'TE(τ)', anchor: 'end', ...code('WoTE_model.py:97') });
     const rf = F.transformer({
-      cx: 175, y: DY, kind: 'decoder', title: 'Trajectory\nRefinement', rep: '×3', badge: 1,
+      cx: 175, y: DY, kind: 'decoder', title: 'Trajectory\nRefinement', rep: '', badge: 1,
       self: { sub: 'attention map 256×256 · 후보끼리' },
       cross: { sub: 'map 256×64 (N×hw)', q: 'Q 256×256', ...code(BEV) }, ffn: { label: 'FFN 256 → 1024 → 256', ...code('default.py:74 · WoTE_model.py:190') },
     });
+    F.shape({ x: rf.r - 7, y: rf.t + 10, anchor: 'end', text: '×3', ...code('default.py:75') });
     F.arrow([bev.bottom, [100, 216], [24, 216], [24, rf.kvIn[1]], rf.kvIn]);                 // B_t → K,V
     F.shape({ x: 30, y: 228, text: '64×256', note: 'hw×c', ...code(BEV) });
     F.shape({ x: 30, y: rf.kvIn[1] - 10, text: '64×256', ...code(BEV) });
@@ -158,7 +159,7 @@ PaperFig.render({
     const mlpA = F.box({ x: 410, y: 468, w: 60, h: 24, label: 'MLP', tone: 'green', size: 11 });
     F.arrow([catA.bottom, mlpA.top]); F.shape({ x: 416, y: 445, text: '512', note: '(K+1)c', kind: 'est' });
     const conv = F.box({ x: 560, y: 468, w: 96, h: 24, label: 'Conv2D', tone: 'blue', size: 11 });
-    F.arrow([catB.bottom, conv.top]); F.shape({ x: 566, y: 445, text: '8×8×512', note: 'h×w×(K+1)c', ...code('WoTE_model.py:111') });
+    F.arrow([catB.bottom, conv.top]); F.shape({ x: 566, y: 445, text: '8×8×512', note: 'h×w×(K+1)c', kind: 'est' });
     const gap = F.box({ x: 560, y: 514, w: 120, h: 24, label: 'Global avg pool', tone: 'blue', size: 11 });
     F.arrow([conv.bottom, gap.top]); F.shape({ x: 566, y: 491, text: '8×8×256', note: 'h×w×c', ...code('WoTE_model.py:111 · WoTE_model.py:844') });
     const catS = F.box({ x: 485, y: 566, w: 80, h: 24, label: 'concat', tone: 'white', size: 10.5 });

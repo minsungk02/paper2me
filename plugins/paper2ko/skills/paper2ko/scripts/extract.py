@@ -48,7 +48,8 @@ def find_mineru():
 
 
 def pdfs_in(folder):
-    return sorted(p for p in folder.iterdir() if p.suffix.lower() == ".pdf" and not p.name.startswith("."))
+    """폴더의 논문 PDF. translate.py가 만든 번역본(translation_*.pdf)은 뺀다."""
+    return sorted(p for p in folder.iterdir() if p.suffix.lower() == ".pdf" and not p.name.startswith((".", "translation_")))
 
 
 def paper_folder(arg):

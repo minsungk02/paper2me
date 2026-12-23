@@ -347,7 +347,7 @@
             const bt = s0 + 22;
             F.arrow([[cx, s0], [cx, bt]]);
             if (cross.q !== false) F.shape({ x: cx + 5, y: s0 + 12, text: cross.q || 'Q k×D', kind: cross.kind, src: cross.src });
-            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: cross.label || 'Cross-attention', sub: cross.sub ?? 'attention map k×N', tone: 'purple', size: 11, kind: cross.kind, src: cross.src });
+            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: cross.label || 'Cross-attention', sub: cross.sub ?? 'attention map k×N', tone: 'purple', size: 11, kind: cross.sub === '' ? undefined : cross.kind, src: cross.src });
             out.kvIn = [bl, bt + 15];
             addText(G.top, ol - 4, bt + 25, cross.kv || 'K,V', { size: 8.5, weight: 700, color: '#5b3fc4', anchor: 'end' });
             cur = addNorm(bt + 30, s0);
@@ -541,7 +541,8 @@
     const codeUses = [...F.codeUses, ...[...app.querySelectorAll('.code')].filter((e) => !e.closest('#pf-src')).map((e) => ({ text: e.textContent, src: e.title }))];
     const noRepo = codeUses.length && !(spec.code && spec.code.url && spec.code.commit) ? `(${codeUses.length})` : '';
     const noSrc = codeUses.filter((u) => !/\S:\d+/.test(u.src || '')).map((u) => u.text);
-    const wide = [...app.querySelectorAll('.card .math')].map((m, i) => (m.scrollWidth > m.clientWidth + 1 ? eqs[i].n : 0)).filter(Boolean);
+    // 카드 폭은 창을 따라간다. 빌드가 점검하는 폭(W + 60)보다 좁은 창에서 열었을 때는 보지 않는다
+    const wide = window.innerWidth < spec.W + 60 ? [] : [...app.querySelectorAll('.card .math')].flatMap((m, i) => (m.scrollWidth > m.clientWidth + 1 ? [eqs[i].n] : []));
     const st = document.getElementById('pf-status');
     const extra = [[M.title, title], [M.missing, missing.join(',')], [M.orphan, orphan.join(',')], [M.overflow, overflow.join(' | ')], [M.wide, wide.join(',')], [M.images, images.join(', ')], [M.hangul, hangul.join(' ')], [M.noRepo, noRepo], [M.noSrc, noSrc.join(' | ')]].filter(([, v]) => v);
     const ok = !kerr && !extra.length;

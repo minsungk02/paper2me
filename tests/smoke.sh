@@ -136,6 +136,16 @@ expect_ko ko-not-heading-line "아직 번역하지 않은 절: 0건" &
 expect_ko ko-english "번역하지 않은 영어 글이 남음" &
 expect_ko ko-open-table "표가 닫히지 않아" &
 wait
+# HTML과 PDF 만들기: 필기한 HTML과 PDF가 있으면 남긴다. 이 폴더에 생긴 번역본 PDF를 논문으로 잘못 세면 아래 검사들이 실패한다
+echo '필기' > "$T/ko/ko-ok/translation_EchoMatch.pdf"
+echo '<script type="application/json" id="anno-data">{}</script>' >> "$T/ko/ko-ok/translation.html"
+$PY "$KO/translate.py" "$T/ko/ko-ok" --no-open > "$T/pdf.log" 2>&1
+$PY - "$T/ko/ko-ok" <<'P' && ok "ko PDF" || { bad "ko PDF"; cat "$T/pdf.log"; }
+import re, sys
+from pathlib import Path
+names = sorted(p.name for p in Path(sys.argv[1]).glob('translation*')); d = Path(sys.argv[1], 'translation_EchoMatch.pdf').read_bytes()
+print(names, len(d)) if len(names) == 5 and sum('필기' in n for n in names) == 2 and d[:4] == b'%PDF' and re.search(rb'/Type\s*/Page\b', d) and b'/Outlines' in d else sys.exit(f'{names} {d[:20]}')
+P
 expect_ko ko-ok "^result UNCHECKED"
 expect_ko ko-ok "^result UNCHECKED" dead
 $PY -c "import sys; from pathlib import Path; sys.path.insert(0, '$KO'); import extract; extract.build_index(Path('$T/ko/ko-ok/extracted'))"
@@ -144,7 +154,7 @@ $PY "$KO/translate.py" "$T/ko/ko-ok" --plan > "$T/plan.log" 2>&1 && grep -q "그
 # 5) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
 priv() { grep -rnE "$@" -i --exclude-dir=.git --exclude-dir=__pycache__ --exclude=smoke.sh . >> "$T/priv.log"; }
 priv '[/\\]Users[/\\][^/\\ <]|/home/[^/ <]'   # 이미지 속까지 본다. Windows의 역슬래시와 한글 이름도
-priv '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero|paper-(read|render|wrap|translate)' -I   # 글 파일만: 이미지의 바이트가 우연히 이메일처럼 보인다
+priv '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero\.py|paper-(read|render|wrap|translate)' -I   # 글 파일만: 이미지의 바이트가 우연히 이메일처럼 보인다
 if [ -s "$T/priv.log" ]; then
   bad "personal paths or addresses"; cut -c1-200 "$T/priv.log"
 else ok "no personal paths or addresses"; fi

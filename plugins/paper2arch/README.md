@@ -68,7 +68,7 @@ To get a new version later, run `claude plugin update paper2arch@paper2me` in a 
 
 ## Good to know
 
-- If the paper leaves values out, the skill downloads only the source files of the authors' GitHub repository to a temporary folder and **reads them**. It never installs or runs them, and it does not use a repository it cannot confirm is the authors'. To skip this, add `don't look at the code`.
+- If the paper leaves values out, the skill downloads only the source files of the authors' GitHub repository to a temporary folder and **reads them**. It never installs or runs them, and it does not use a repository it cannot confirm is the authors'. An address you pass yourself is used without that check. To skip this, add `don't look at the code`.
 - Claude copies equations and numbers from the PDF by reading it, and it can get them wrong. The automatic check only looks at rendering and badges. The content is compared with the paper once more by a second AI that did not make the sheet, but it can still miss things. Check anything important against the page number on the card.
-- A full run, including that second look, took 7 minutes and about 2.5 million tokens (mostly cache reads) for a 13-page paper, and 14 minutes and about 5 million for a 26-page one (Claude Opus 5.5, one run each). Run `/usage` afterwards to see what you used.
+- A full run, including that second look, took 10 minutes and about 5 million tokens (mostly cache reads) for a 13-page paper, and 18 minutes and about 9 million for a 26-page one (Claude Opus 5.5, one run each). Run `/usage` afterwards to see what you used.
 - Before you send a sheet to others or publish it, check the paper's license. A sheet contains a drawing based on the paper's figure, and its equations. It may also contain original figures or photos from the paper, and photos can belong to someone other than the authors.
