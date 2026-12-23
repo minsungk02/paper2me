@@ -32,6 +32,7 @@ D = "const { mk, G } = F;"
 def make(name, a, b):
     assert s.count(a) >= 1, (name, a)
     open(f'{sys.argv[2]}/{name}.fig.js', 'w', encoding='utf-8').write(s.replace(a, b, 1))
+make('bad-wide', "tex: 'S_{ij}=", "tex: '" + 'x+' * 60 + "S_{ij}=")
 make('bad-hangul', "title: 'Search'", "title: '검색'")
 make('bad-title', "title: 'EchoMatch Architecture'", "title: 'EchoMatch architecture (Figure 1)'")
 make('bad-katex', "tex: 'S_{ij}=", "tex: '\\\\frac{S_{ij}=")
@@ -43,12 +44,18 @@ make('bad-outside', D, D + " F.box({ x: 400, y: 1000, label: 'lost' });")
 make('bad-code', D, D + " F.box({ x: 50, y: 50, tone: 'nosuch' });")
 make('ok-data', D, D + " F.photos({ x: 20, y: 20, size: 40, hrefs: ['data:image/png;base64,AAAANaNAAAA'] });")
 make('bad-lang.en', "  lang: 'en',", "")
+C = " F.shape({ x: 60, y: 60, text: '64×256', kind: 'code'%s });"
+R = "  lang: 'en', code: { url: 'https://github.com/a/b', commit: 'abc1234' },"
+make('bad-norepo', D, D + C % ", src: 'model.py:12'")
+make('ok-code', "  lang: 'en',", R); s2 = open(f'{sys.argv[2]}/ok-code.fig.js', encoding='utf-8').read()
+open(f'{sys.argv[2]}/ok-code.fig.js', 'w', encoding='utf-8').write(s2.replace(D, D + C % ", src: 'model.py:12'", 1))
+open(f'{sys.argv[2]}/bad-nosrc.fig.js', 'w', encoding='utf-8').write(s2.replace(D, D + C % "", 1))
 P
 
 # 2) 정상 예시와 3) 잘못된 시트를 코어 수만큼 동시에 빌드 (한꺼번에 다 띄우면 느린 컴퓨터에서 브라우저가 시간을 넘긴다)
 N=${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN)}; i=0; turn() { i=$((i + 1)); [ $((i % N)) = 0 ] && wait; }
-for f in "$K"/examples/*.fig.js "$T/ok-data.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & turn; done
-for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & turn; done
+for f in "$K"/examples/*.fig.js "$T/ok-data.fig.js" "$T/ok-code.fig.js"; do expect "$(basename "$f" .fig.js)" OK "$f" & turn; done
+for n in bad-hangul bad-title bad-katex bad-badge bad-image bad-command bad-number bad-outside bad-code bad-lang.en bad-norepo bad-nosrc bad-wide; do expect "$n" "FIX NEEDED" "$T/$n.fig.js" & turn; done
 wait
 [ -n "${SHOTS:-}" ] && mkdir -p "$SHOTS" && for f in "$K"/examples/*.fig.js; do cp "$T/$(basename "$f" .fig.js).png" "$SHOTS/"; done
 $PY "$K/scripts/build.py" --zoom 300,200,500,400 "$T/toy-dual.png" | grep -q "(500×400)" && ok "--zoom" || bad "--zoom"

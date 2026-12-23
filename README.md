@@ -19,10 +19,11 @@
 
 논문을 더 읽기 쉽게 만드는 [Claude Code](https://claude.com/claude-code) 스킬 모음입니다. 필요한 것만 골라 설치할 수 있습니다.
 
-| 스킬 | 하는 일 | 결과 언어 |
-|---|---|---|
-| [**paper2arch**](plugins/paper2arch/README.ko.md) | 논문 PDF → 구조도 한 장 + 모든 식 카드 | 한국어 · 영어 |
-| [**paper2ko**](plugins/paper2ko/README.md) | 논문 PDF → 전체 한국어 번역본 + 필기 도구 | 한국어 |
+<table>
+  <tr><th width="200">스킬</th><th width="560">하는 일</th><th width="240">결과 언어</th></tr>
+  <tr><td><a href="plugins/paper2arch/README.ko.md"><b>paper2arch</b></a></td><td>논문 PDF → 구조도 한 장 + 모든 식 카드</td><td>한국어 · 영어</td></tr>
+  <tr><td><a href="plugins/paper2ko/README.md"><b>paper2ko</b></a></td><td>논문 PDF → 전체 한국어 번역본 + 필기 도구</td><td>한국어</td></tr>
+</table>
 
 > **English** — Claude Code skills that make research papers easier to read. `paper2arch` turns a paper PDF into a one-page architecture diagram with tensor shapes and every equation, in English or Korean. `paper2ko` translates a whole paper into Korean. [Read the English guide →](plugins/paper2arch/README.md)
 
@@ -49,12 +50,15 @@
 
 [![DETR 구조도](demo/detr.ko.png)](demo/detr.ko.png)
 
-| 그림에서 | 뜻 |
-|---|---|
-| **파랑 굵은 글씨** `100×256` | 논문에 적혀 있거나 논문 값으로 계산한 텐서 shape. 추정한 값은 회색 기울임 |
-| **검정 번호** `(3)` | 그 자리에서 계산되는 식. 그림 아래 식 카드와 번호가 같음 |
-| **주황 동그라미** `가` `나` `다` | 같은 글자가 붙은 확대 칸에서 내부를 자세히 보여 줌 |
-| **사진** | 그 논문에 실린 실제 이미지 |
+<table>
+  <tr><th width="300">그림에서</th><th width="700">뜻</th></tr>
+  <tr><td><b>파랑 굵은 글씨</b> <code>100×256</code></td><td>논문에 적힌 텐서 shape</td></tr>
+  <tr><td><b>초록 고정폭 글씨</b></td><td>논문에 없어 저자의 공개 코드에서 확인한 값. 마우스를 올리면 코드의 파일과 줄이 나옴 (아래 WoTE 예시)</td></tr>
+  <tr><td><b>회색 기울임</b></td><td>계산하거나 추정한 값</td></tr>
+  <tr><td><b>검정 번호</b> <code>(3)</code></td><td>그 자리에서 계산되는 식. 그림 아래 식 카드와 번호가 같음</td></tr>
+  <tr><td><b>주황 동그라미</b> <code>가</code> <code>나</code> <code>다</code></td><td>같은 글자가 붙은 확대 칸에서 내부를 자세히 보여 줌</td></tr>
+  <tr><td><b>사진</b></td><td>그 논문에 실린 실제 이미지</td></tr>
+</table>
 
 <details>
 <summary><b>그림 아래에 이어지는 식 카드 보기</b></summary>
@@ -77,7 +81,7 @@
   </tr>
 </table>
 
-<sub>원작: [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (Jiang et al., 2024), [WoTE](https://arxiv.org/abs/2504.01941) (Li et al., 2025). 둘 다 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)이고, 그림을 다시 그리고 설명을 더했습니다.</sub>
+<sub>원작: [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (Jiang et al., 2024), [WoTE](https://arxiv.org/abs/2504.01941) (Li et al., 2025). 둘 다 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)이고, 그림을 다시 그리고 설명을 더했습니다. WoTE 논문 속 주행 사진은 권리자가 다를 수 있어 여기서는 그림으로 바꿨습니다. 직접 만들면 논문에 실린 사진이 들어갑니다.</sub>
 
 그림을 누르면 크게 볼 수 있고, 실제 결과는 식 카드까지 이어지는 HTML 파일 하나입니다. 세 예시 모두 스킬로 만든 뒤 원문과 대조해 손본 것입니다.
 
@@ -109,18 +113,20 @@
 
 스킬 자체는 글과 작은 스크립트뿐입니다. 스킬이 쓰는 프로그램은 **처음 실행할 때 Claude가 확인하고, 없는 것만 물어본 뒤 대신 설치합니다.** 관리자 암호가 필요한 것은 입력할 명령을 알려 줍니다(Mac에 [Homebrew](https://brew.sh)가 없을 때 등).
 
-| 쓰는 프로그램 | paper2arch | paper2ko |
-|---|---|---|
-| Python 3.9 이상, poppler (PDF 읽기) | 필요 | 필요 |
-| Chrome이나 Edge | 자동 점검에 사용 | 수식 점검에 사용 |
-| MinerU (모델까지 몇 GB) | **필요 없음** | 필요 |
+<table>
+  <tr><th width="400">쓰는 프로그램</th><th width="300">paper2arch</th><th width="300">paper2ko</th></tr>
+  <tr><td>Python 3.9 이상, poppler (PDF 읽기)</td><td>필요</td><td>필요</td></tr>
+  <tr><td>Chrome이나 Edge</td><td>자동 점검에 사용</td><td>수식 점검에 사용</td></tr>
+  <tr><td>MinerU (모델까지 몇 GB)</td><td><b>필요 없음</b></td><td>필요</td></tr>
+</table>
 
-| 컴퓨터 | paper2arch | paper2ko |
-|---|---|---|
-| Mac (M1 이후) | ✅ | ✅ macOS 14 이상 |
-| Windows 10 · 11 (Intel · AMD) | ✅ | ✅ |
-| Linux (Ubuntu · Debian 등) | ✅ | ✅ |
-| Intel Mac, Windows ARM | 시험하지 않음 | ❌ MinerU가 지원하지 않음 |
+<table>
+  <tr><th width="400">컴퓨터</th><th width="250">paper2arch</th><th width="350">paper2ko</th></tr>
+  <tr><td>Mac (M1 이후)</td><td>✅</td><td>✅ macOS 14 이상</td></tr>
+  <tr><td>Windows 10 · 11 (Intel · AMD)</td><td>✅</td><td>✅</td></tr>
+  <tr><td>Linux (Ubuntu · Debian 등)</td><td>✅</td><td>✅</td></tr>
+  <tr><td>Intel Mac, Windows ARM</td><td>시험하지 않음</td><td>❌ MinerU가 지원하지 않음</td></tr>
+</table>
 
 Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 GitHub의 컴퓨터로 자동 검사만 했고, 개인 PC에서 끝까지 써 보지는 못했습니다. 안 되는 곳이 있으면 [Issues](https://github.com/minsungk02/paper2me/issues)에 알려 주세요.
 
@@ -130,13 +136,15 @@ Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 Gi
 
 논문마다 폴더를 하나씩 만들어 PDF를 넣고, 그 폴더를 넘깁니다.
 
-| 입력 | 결과 |
-|---|---|
-| `/paper2arch ./my-paper` | 구조도. 지금 쓰는 언어로 |
-| `/paper2arch ./my-paper en` | 구조도. 영어로 |
-| `/paper2arch ./my-paper ko 2` | 구조도. 한국어로, Figure 2를 바탕으로 |
-| `/paper2ko ./my-paper` | 논문 전체 번역 |
-| `/paper2ko ./my-paper 3.1-3.4` | 3.1절부터 3.4절까지만 번역 |
+<table>
+  <tr><th width="500">입력</th><th width="500">결과</th></tr>
+  <tr><td><code>/paper2arch ./my-paper</code></td><td>구조도. 지금 쓰는 언어로</td></tr>
+  <tr><td><code>/paper2arch ./my-paper en</code></td><td>구조도. 영어로</td></tr>
+  <tr><td><code>/paper2arch ./my-paper ko 2</code></td><td>구조도. 한국어로, Figure 2를 바탕으로</td></tr>
+  <tr><td><code>/paper2arch ./my-paper https://github.com/…</code></td><td>구조도. 논문에 없는 값은 이 코드에서</td></tr>
+  <tr><td><code>/paper2ko ./my-paper</code></td><td>논문 전체 번역</td></tr>
+  <tr><td><code>/paper2ko ./my-paper 3.1-3.4</code></td><td>3.1절부터 3.4절까지만 번역</td></tr>
+</table>
 
 구조도는 그 폴더의 `figures/`에, 번역본은 `translation.html`로 생깁니다.
 
@@ -144,14 +152,13 @@ Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 Gi
 
 ## 시간과 토큰
 
-원문 대조까지 포함해 처음부터 끝까지 한 번씩 돌려 잰 값입니다. Claude Opus 5.5를 썼습니다.
+원문 대조까지 포함해 처음부터 끝까지 한 번씩 돌려 잰 시간과 토큰입니다. 입력 토큰에는 캐시가 들어 있고, Claude Opus 5.5를 썼습니다.
 
-| | 논문 | 시간 | 출력 토큰 | 입력 토큰 (캐시 포함) |
-|---|---|---|---|---|
-| paper2arch | Mixtral, 13쪽 | 7분 | 4.1만 | 248만 |
-| paper2arch | DETR, 26쪽 | 14분 | 7.7만 | 489만 |
-| paper2ko | Mixtral, 13쪽 | 5분 | 3.6만 | 219만 |
-| paper2ko | DETR, 26쪽 | 9분 | 6.2만 | 438만 |
+<table>
+  <tr><th width="240">스킬</th><th width="380">Mixtral (13쪽)</th><th width="380">DETR (26쪽)</th></tr>
+  <tr><td>paper2arch</td><td><b>7분</b><br>출력 4.1만 · 입력 248만</td><td><b>14분</b><br>출력 7.7만 · 입력 489만</td></tr>
+  <tr><td>paper2ko</td><td><b>5분</b><br>출력 3.6만 · 입력 219만</td><td><b>9분</b><br>출력 6.2만 · 입력 438만</td></tr>
+</table>
 
 - 구독 요금제에서는 그만큼 사용 한도에서 빠지고, 사용 크레딧을 켜 두었다면 한도를 넘긴 만큼 돈이 듭니다. 실제로 쓴 양은 끝난 뒤 `/usage`로 볼 수 있습니다.
 - 입력 토큰은 대부분 캐시 읽기이고, 모델과 논문에 따라 꽤 달라집니다. paper2ko의 시간에는 토큰을 쓰지 않는 PDF 추출이 빠져 있습니다.
@@ -170,13 +177,14 @@ Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 Gi
 <summary><b>논문 라이선스별로 결과물을 나눠도 되는지 보기</b></summary>
 <br>
 
-| 논문의 라이선스 (arXiv 초록 쪽의 "view license") | 결과물을 나눠도 되나 |
-|---|---|
-| CC0 | 됩니다 |
-| CC BY, CC BY-SA | 저자, 원문 링크, 라이선스, 바꾼 점을 적으면 됩니다. BY-SA는 같은 라이선스로 나눠야 합니다 |
-| CC BY-NC-SA | 위와 같고, 돈벌이가 아닐 때만 됩니다 |
-| CC BY-NC-ND | 번역하거나 고친 것은 나눌 수 없습니다 |
-| arXiv 비독점 라이선스, 출판사 PDF | 저자나 출판사의 허락이 필요합니다. arXiv에서 무료로 볼 수 있다는 것이 나눠도 된다는 뜻은 아닙니다 |
+<table>
+  <tr><th width="400">논문의 라이선스 (arXiv 초록 쪽의 "view license")</th><th width="600">결과물을 나눠도 되나</th></tr>
+  <tr><td>CC0</td><td>됩니다</td></tr>
+  <tr><td>CC BY, CC BY-SA</td><td>저자, 원문 링크, 라이선스, 바꾼 점을 적으면 됩니다. BY-SA는 같은 라이선스로 나눠야 합니다</td></tr>
+  <tr><td>CC BY-NC-SA</td><td>위와 같고, 돈벌이가 아닐 때만 됩니다</td></tr>
+  <tr><td>CC BY-NC-ND</td><td>번역하거나 고친 것은 나눌 수 없습니다</td></tr>
+  <tr><td>arXiv 비독점 라이선스, 출판사 PDF</td><td>저자나 출판사의 허락이 필요합니다. arXiv에서 무료로 볼 수 있다는 것이 나눠도 된다는 뜻은 아닙니다</td></tr>
+</table>
 
 </details>
 

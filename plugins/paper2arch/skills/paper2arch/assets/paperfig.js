@@ -9,13 +9,15 @@
       frozen: '값 고정 (학습 안 함)', tunable: '학습됨', tensor: '텐서 기호', symbols: '논문 기호 ↔ 그림',
       eqTitle: '논문의 모든 식 — 그림 속 검정 번호 배지와 대응', where: '그림 위치',
       check: (cards, badges, kerr) => `자동 점검 — 식 카드 ${cards}개 · 그림 배지 ${badges} · KaTeX 오류 ${kerr}`,
-      title: '제목은 "<모델 이름> Architecture"로', missing: '배지 없는 식', orphan: '카드 없는 배지', overflow: '그림 밖으로 나감', images: '내장되지 않은 이미지', hangul: '영어 시트에 남은 한글',
+      title: '제목은 "<모델 이름> Architecture"로', missing: '배지 없는 식', orphan: '카드 없는 배지', overflow: '그림 밖으로 나감', wide: '카드보다 긴 식(줄을 나눈다)', images: '내장되지 않은 이미지', hangul: '영어 시트에 남은 한글',
+      paper: '파랑 굵게', paperIs: '논문에 적힌 값', code: '초록 고정폭', codeIs: '공개 코드에서 확인한 값', est: '회색 기울임', estIs: '계산·추정', noRepo: 'code: { url, commit } 없음', noSrc: '출처(파일:줄) 없는 코드 값',
     },
     en: {
       frozen: 'weights fixed', tunable: 'trained', tensor: 'Tensor symbols', symbols: 'Paper symbols ↔ figure',
       eqTitle: 'Every equation in the paper, matched to the black badges in the figure', where: 'Where',
       check: (cards, badges, kerr) => `Auto-check — ${cards} equation cards · badges ${badges} · KaTeX errors ${kerr}`,
-      title: 'the title must read "<model name> Architecture"', missing: 'equations without a badge', orphan: 'badges without a card', overflow: 'outside the figure', images: 'images not embedded', hangul: 'Korean text left in an English sheet',
+      title: 'the title must read "<model name> Architecture"', missing: 'equations without a badge', orphan: 'badges without a card', overflow: 'outside the figure', wide: 'equations wider than the card (break the line)', images: 'images not embedded', hangul: 'Korean text left in an English sheet',
+      paper: 'Bold blue', paperIs: 'stated in the paper', code: 'Green monospace', codeIs: 'read from the public code', est: 'grey italics', estIs: 'computed or estimated', noRepo: 'code: { url, commit } is missing', noSrc: 'code values without a source (file:line)',
     },
   };
   let M = MSG.ko;
@@ -52,6 +54,13 @@
   const FONT = '"Pretendard","Apple SD Gothic Neo","PF Sans","Noto Sans KR",sans-serif';
   const SERIF = 'Georgia,"Times New Roman",serif';                           // 논문 Figure의 기호 칸 (T_1, I_1·T_2)
   const MONO = '"SF Mono",Menlo,Consolas,"Courier New",monospace';           // 문자열 입력 (캡션, class 이름)
+
+  // 값의 출처별 글자 모양. paper = 논문에 적힘, code = 공개 코드에서 확인, est = 계산·추정
+  const KIND = {
+    paper: { color: '#2f5fb3', weight: 700 },
+    code: { color: '#0b7a62', weight: 700, font: MONO },
+    est: { color: '#8a8a8a', italic: true },
+  };
 
   function tex(s, display) {
     try { return katex.renderToString(s, { throwOnError: true, displayMode: !!display }); }
@@ -101,7 +110,7 @@
       const t = mk('text', {
         x, y: y - ((lines.length - 1) * lh) / 2, 'font-size': size, 'font-weight': o.weight || 400,
         fill: o.color || '#222', 'text-anchor': o.anchor || 'middle', 'dominant-baseline': 'central',
-        'font-style': o.italic ? 'italic' : null,
+        'font-style': o.italic ? 'italic' : null, 'font-family': o.font || null,
       }, parent);
       lines.forEach((ln, i) => {
         let first = true;
@@ -118,6 +127,9 @@
       });
       return t;
     }
+    // 공개 코드에서 확인한 값: 출처(파일:줄)를 모아 두고, 마우스를 올리면 보이게 한다
+    const codeUses = [];
+    const useCode = (kind, t, text, src) => { if (kind === 'code') { codeUses.push({ text, src }); mk('title', {}, t).textContent = src || ''; } return t; };
     const badgeWidth = (n) => { const s = bl(n); return s.length * 6 + 8 + 4 * s.replace(/[\x00-\xff]/g, '').length; };   // 한글처럼 넓은 글자는 4px씩 더
     const anchors = (cx, cy, w, h) => ({
       cx, cy, w, h, l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2,
@@ -125,7 +137,7 @@
     });
 
     const F = {
-      W, H, svg, ov, rich, tex, badges,
+      W, H, svg, ov, rich, tex, badges, codeUses,
       // 논문 파일에서 새 부품을 직접 만들 때 쓰는 내부 도구: mk(tag, attrs, G.box) · G = 그리는 층(panel < back < line < box < top) · addText · anchors
       mk, G, addText, anchors, TONE, PANEL, LINE, SERIF, MONO,
 
@@ -137,12 +149,12 @@
         return anchors(x + w / 2, y + h / 2, w, h);
       },
 
-      /** 블록. x,y = 가운데. sub = 아래 작은 회색 글씨. */
-      box({ x, y, w = 100, h = 30, label = '', sub, tone = 'blue', r = 8, size = 12, dash }) {
+      /** 블록. x,y = 가운데. sub = 아래 작은 회색 글씨. kind·src = 그 글씨(sub가 없으면 label)에 든 값의 출처 (shape와 같다). */
+      box({ x, y, w = 100, h = 30, label = '', sub, tone = 'blue', r = 8, size = 12, dash, kind, src }) {
         const c = TONE[tone];
         mk('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: r, fill: c.fill, stroke: c.stroke, 'stroke-width': 1.3, 'stroke-dasharray': dash ? '4 3' : null }, G.box);
-        if (sub) { addText(G.box, x, y - 5, label, { size }); addText(G.box, x, y + 8, sub, { size: 8.5, color: '#777' }); }
-        else addText(G.box, x, y, label, { size });
+        if (sub) { addText(G.box, x, y - 5, label, { size }); useCode(kind, addText(G.box, x, y + 8, sub, { size: 8.5, color: '#777', ...KIND[kind] }), sub, src); }
+        else useCode(kind, addText(G.box, x, y, label, { size, ...KIND[kind] }), label, src);
         return anchors(x, y, w, h);
       },
 
@@ -193,10 +205,10 @@
       },
       line(pts, o = {}) { return F.arrow(pts, { ...o, head: 'none' }); },
 
-      /** 텐서 shape. kind: paper(논문 근거, 파랑 굵게) | est(추정, 회색 기울임). note = 뒤에 붙는 작은 회색 설명. */
-      shape({ x, y, text, kind = 'paper', anchor = 'start', size = 10.5, note }) {
-        const o = kind === 'paper' ? { color: '#2f5fb3', weight: 700 } : { color: '#8a8a8a', italic: true };
-        const t = addText(G.top, x, y, text, { ...o, size, anchor });
+      /** 텐서 shape. kind: paper(논문에 적힘, 파랑 굵게) | code(공개 코드에서 확인, 초록 고정폭. src: '파일:줄' 필수) | est(계산·추정, 회색 기울임). note = 뒤에 붙는 작은 회색 설명. */
+      shape({ x, y, text, kind = 'paper', src, anchor = 'start', size = 10.5, note }) {
+        const t = addText(G.top, x, y, text, { ...(KIND[kind] || KIND.est), size, anchor });
+        useCode(kind, t, text, src);
         if (note) {
           const bb = t.getBBox();
           addText(G.top, anchor === 'end' ? bb.x - 6 : bb.x + bb.width + 6, y, note, { size: 8.5, color: '#999', anchor: anchor === 'end' ? 'end' : 'start' });
@@ -304,6 +316,7 @@
       /** Transformer 블록 (내부까지). cx = 블록 열 가운데, y = 위쪽 입력점.
        *  layers: ['self','ffn'](encoder 기본) | ['self','cross','ffn'](decoder 기본).
        *  self.sub / cross.sub = attention map shape, cross.q = Q shape 글자, cross.kv = K,V 글자, ffn.label.
+       *  self·cross·ffn의 kind·src = 거기 적은 값의 출처 (shape와 같다. cross는 sub와 Q에 함께).
        *  반환: bottom(출력점), kvIn(cross-attn 왼쪽 K,V 입력점), l/r(점선 테두리 좌우). */
       transformer({ cx, y, bw = 150, kind = 'encoder', title, rep = '×L', badge, layers, self = {}, cross = {}, ffn = {} }) {
         const col = OUTLINE[kind] || OUTLINE.other;
@@ -328,20 +341,20 @@
               F.arrow([[xx, s], [xx, bt]]);
               addText(G.top, xx + 3, s + 7, lab, { size: 8.5, weight: 700, color: '#5b3fc4', anchor: 'start' });
             });
-            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: self.label || 'Self-attention', sub: self.sub ?? 'attention map k×k', tone: 'purple', size: 11 });
+            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: self.label || 'Self-attention', sub: self.sub ?? 'attention map k×k', tone: 'purple', size: 11, kind: self.kind, src: self.src });
             cur = addNorm(bt + 30, s0);
           } else if (ly === 'cross') {
             const bt = s0 + 22;
             F.arrow([[cx, s0], [cx, bt]]);
-            if (cross.q !== false) F.shape({ x: cx + 5, y: s0 + 12, text: cross.q || 'Q k×D' });
-            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: cross.label || 'Cross-attention', sub: cross.sub ?? 'attention map k×N', tone: 'purple', size: 11 });
+            if (cross.q !== false) F.shape({ x: cx + 5, y: s0 + 12, text: cross.q || 'Q k×D', kind: cross.kind, src: cross.src });
+            F.box({ x: cx, y: bt + 15, w: bw, h: 30, label: cross.label || 'Cross-attention', sub: cross.sub ?? 'attention map k×N', tone: 'purple', size: 11, kind: cross.kind, src: cross.src });
             out.kvIn = [bl, bt + 15];
             addText(G.top, ol - 4, bt + 25, cross.kv || 'K,V', { size: 8.5, weight: 700, color: '#5b3fc4', anchor: 'end' });
             cur = addNorm(bt + 30, s0);
           } else if (ly === 'ffn') {
             const bt = s0 + 12;
             F.arrow([[cx, s0], [cx, bt]]);
-            F.box({ x: cx, y: bt + 11, w: bw, h: 22, label: ffn.label || 'FFN D → D_{ff} → D', tone: 'green', size: 10.5, r: 6 });
+            F.box({ x: cx, y: bt + 11, w: bw, h: 22, label: ffn.label || 'FFN D → D_{ff} → D', tone: 'green', size: 10.5, r: 6, kind: ffn.kind, src: ffn.src });
             cur = addNorm(bt + 22, s0);
           }
         }
@@ -469,7 +482,8 @@
   }
 
   /** 페이지 전체: 제목 → 그림 → 수식 카드 → 자동 점검 줄.
-   *  spec = { lang: 'ko' | 'en', title ('<모델 이름> Architecture'), subtitle, W, H, draw(F), eqTitle, eqs: [{ n, title, tex, where, desc, src }], badgePrefix }
+   *  spec = { lang: 'ko' | 'en', title ('<모델 이름> Architecture'), subtitle, W, H, draw(F), eqTitle, eqs: [{ n, title, tex, where, desc, src }], badgePrefix, code: { url, commit } }
+   *  code = 값을 확인한 공개 코드. 코드 값(kind: 'code', class="code")을 쓰면 꼭 적는다. 부제 아래에 세 가지 표시의 뜻과 저장소가 나온다.
    *  badgePrefix = 식 배지 글자 앞말. 기본은 없음 = "(n)". '식 '이면 그림 배지 · 카드 배지가 "식 n" (논문 Figure가 이미 (1)(2)(3)을 쓸 때). */
   function render(spec) {
     const lang = spec.lang == null ? 'ko' : spec.lang;
@@ -477,7 +491,7 @@
     M = MSG[lang]; document.documentElement.lang = lang;
     document.title = spec.title;
     const app = document.getElementById('app');
-    app.innerHTML = `<div class="page"><header><h1>${rich(spec.title)}</h1><p>${rich(spec.subtitle || '')}</p></header>
+    app.innerHTML = `<div class="page"><header><h1>${rich(spec.title)}</h1><p>${rich(spec.subtitle || '')}</p><p id="pf-src" hidden></p></header>
       <div class="scroll"><div class="stage" id="pf-stage"></div></div>
       <section class="eqs"><h2>${rich(spec.eqTitle || M.eqTitle)}</h2><div class="eqgrid" id="pf-eqs"></div></section>
       <div class="status" id="pf-status"></div></div>`;
@@ -497,12 +511,18 @@
       grid.appendChild(c);
     });
 
+    // 공개 코드의 값을 썼으면 부제 아래에 표시의 뜻과 저장소를 적는다
+    if (F.codeUses.length || app.querySelector('.code')) {
+      const p = document.getElementById('pf-src'); const { url = '', commit = '' } = spec.code || {}; p.hidden = false;
+      p.innerHTML = `<b class="paper">${M.paper}</b> = ${M.paperIs} · <span class="code">${M.code}</span> = ${M.codeIs} (${/^https?:/.test(url) ? `<a href="${url}">${url.replace(/^https?:\/\//, '')}</a>` : url}, commit ${commit}) · <span class="est">${M.est}</span> = ${M.estIs}`;
+    }
+
     // 자동 점검은 이미지와 글꼴이 다 들어온 뒤에 한다 (그 전에는 크기가 0이라 넘침을 놓친다)
     const run = () => check(spec, lang, app, stage, F);
     if (document.readyState === 'complete') run(); else window.addEventListener('load', run);
   }
 
-  /** 자동 점검: KaTeX 오류, 배지 없는 식, 카드 없는 배지, 그림 밖으로 나간 것, 내장되지 않은 이미지, 영어 시트에 남은 한글, 제목 형식 */
+  /** 자동 점검: KaTeX 오류, 배지 없는 식, 카드 없는 배지, 그림 밖으로 나간 것, 카드보다 긴 식, 내장되지 않은 이미지, 영어 시트에 남은 한글, 제목 형식, 코드 값의 저장소와 출처 */
   function check(spec, lang, app, stage, F) {
     const eqs = spec.eqs || [];
     const nums = new Set(eqs.map((e) => String(e.n)));
@@ -518,8 +538,12 @@
     const kerr = document.querySelectorAll('.katex-error').length;
     const title = /^\S.* Architecture$/.test(spec.title || '') ? '' : `'${spec.title}'`;
     const hangul = lang === 'en' ? [...new Set(app.textContent.match(/[ㄱ-ㆎ가-힣]+/g) || [])].slice(0, 10) : [];
+    const codeUses = [...F.codeUses, ...[...app.querySelectorAll('.code')].filter((e) => !e.closest('#pf-src')).map((e) => ({ text: e.textContent, src: e.title }))];
+    const noRepo = codeUses.length && !(spec.code && spec.code.url && spec.code.commit) ? `(${codeUses.length})` : '';
+    const noSrc = codeUses.filter((u) => !/\S:\d+/.test(u.src || '')).map((u) => u.text);
+    const wide = [...app.querySelectorAll('.card .math')].map((m, i) => (m.scrollWidth > m.clientWidth + 1 ? eqs[i].n : 0)).filter(Boolean);
     const st = document.getElementById('pf-status');
-    const extra = [[M.title, title], [M.missing, missing.join(',')], [M.orphan, orphan.join(',')], [M.overflow, overflow.join(' | ')], [M.images, images.join(', ')], [M.hangul, hangul.join(' ')]].filter(([, v]) => v);
+    const extra = [[M.title, title], [M.missing, missing.join(',')], [M.orphan, orphan.join(',')], [M.overflow, overflow.join(' | ')], [M.wide, wide.join(',')], [M.images, images.join(', ')], [M.hangul, hangul.join(' ')], [M.noRepo, noRepo], [M.noSrc, noSrc.join(' | ')]].filter(([, v]) => v);
     const ok = !kerr && !extra.length;
     st.className = 'status' + (ok ? '' : ' bad');
     st.dataset.ok = ok; st.dataset.katex = typeof katex !== 'undefined'; st.dataset.lang = lang;

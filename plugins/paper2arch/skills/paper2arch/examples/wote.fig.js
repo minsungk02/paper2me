@@ -1,28 +1,33 @@
 // WoTE 구조 + 식 대응 시트 (paper2arch 예시, 한국어).
 // 원작: Li et al., "End-to-End Driving with Online Trajectory Evaluation via BEV World Model", https://arxiv.org/abs/2504.01941
 //       CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 논문의 Figure 2를 바탕으로 다시 그리고 shape·내부 구조·한국어 설명을 더했다.
-// 근거: PDF p.3–5 Fig.2 · Eq.1–10, p.6 Sec 4.2. 그림 shape = 숫자 값(공개 코드 기본 설정) + 옆에 작은 회색 논문 기호.
-// 코드 확인: https://github.com/liyingyanUCAS/WoTE (commit 298957c) navsim/agents/WoTE/{WoTE_model,WoTE_loss,WoTE_targets}.py, configs/default.py
+// 근거: PDF p.3–5 Fig.2 · Eq.1–10, p.6 Sec 4.2. 그림 shape = 숫자 값 + 옆에 작은 회색 논문 기호.
+// 값의 출처: 논문(파랑) 256×1024, 64 m, N=256, h=w=8 (p.4), world model 2층, reward 1+5 · 코드(초록) T=8, c=256, K=1, L=8, FFN 폭 · 그 값으로 계산(회색) (K+1)c, 2c
+// 공개 코드: 논문 p.1에 적힌 주소. src의 파일은 navsim/agents/WoTE/ 아래 (config = configs/default.py)
 PaperFig.render({
   lang: 'ko',
   title: 'WoTE Architecture',
-  subtitle: 'End-to-End Driving with Online Trajectory Evaluation via BEV World Model (arXiv 2504.01941) · Figure 2 바탕 · 텐서 shape는 배치 제외, H×W×C (또는 개수×C) · 숫자 = 공개 코드 기본 설정 값 (N=256, T=8, h=w=8, c=256, K=1), 옆의 작은 회색 = 논문 기호 · 파랑 굵게 = 논문 근거 구조, 회색 기울임 = 논문에 없는 shape · 파랑 선 = 추론 때만, 빨강 선 = 학습 때만, 검정 = 공통 · 기호 뜻은 왼쪽 아래 범례 · 수식은 PDF를 보고 옮긴 LaTeX · 보라 점선 상자 = 그림 원본에 없던 내용',
+  subtitle: 'End-to-End Driving with Online Trajectory Evaluation via BEV World Model (arXiv 2504.01941) · Figure 2 바탕 · 텐서 shape는 배치 제외, H×W×C (또는 개수×C) · 코드 값은 기본 설정 기준 · 옆의 작은 회색 = 논문 기호 · 파랑 선 = 추론 때만, 빨강 선 = 학습 때만, 검정 = 공통 · 기호 뜻은 왼쪽 아래 범례 · 수식은 PDF를 보고 옮긴 LaTeX · 보라 점선 상자 = 그림 원본에 없던 내용',
   W: 1100, H: 1386,
+  code: { url: 'https://github.com/liyingyanUCAS/WoTE', commit: '298957c' },
   draw(F) {
     const YEL = '#f2d65a', ORG = '#f0a070', PUR = '#5b3fc4', BLU = '#2f5fb3', RED = '#c0392b', OC = '#c06a2e';
+    const code = (src) => ({ kind: 'code', src });                                        // 코드에서 확인한 값 (그림)
+    const C = (v, src) => `<span class="code" title="${src}">${v}</span>`;               // 코드에서 확인한 값 (글)
+    const POS = 'default.py:13 · WoTE_model.py:655', DIM = 'WoTE_model.py:41', BEV = 'default.py:24 · default.py:73';
 
     // ───────── (a) Trajectory Prediction ─────────
     // TE·Refinement 내부는 공개 코드 기준 (WoTE_model.py:74-98, 187-205, 362-415). 논문 식 (1)은 TE = MLP, CrossAttention 1번.
     F.panel({ x: 10, y: 40, w: 320, h: 1336, title: '(a) Trajectory Prediction', tone: 'orange' });
-    // 배포용 예시라 논문 속 주행 데이터셋 사진을 뺐다. 실제 시트에서는 cams의 hrefs와 thumb의 href로 논문의 이미지를 넣는다.
+    // 배포용 예시라 논문 Figure 2의 주행 사진을 뺐다(사진은 주행 데이터셋의 것이라 논문의 CC BY와 권리가 다를 수 있다). 실제 시트에서는 cams의 hrefs와 thumb의 href로 논문의 이미지를 넣는다.
     const cam = F.cams({ x: 18, y: 55, w: 150, caption: 'Multiview images' });
     F.thumb({ x: 230, y: 55, w: 50, h: 40, kind: 'lidar' });
     F.text({ x: 255, y: 106, text: 'LiDAR (64 m×64 m)', size: 10.5 });
     const enc = F.box({ x: 165, y: 150, w: 190, h: 34, label: 'BEV Encoder', sub: 'TransFuser · ResNet34', tone: 'blue', size: 11.5 });
     F.arrow([cam.cap, [93, enc.t]]); F.shape({ x: 99, y: 122, text: '256×1024×3', note: 'H×W×3' });
-    F.arrow([[255, 114], [255, enc.t]]); F.shape({ x: 261, y: 124, text: '256×256×1' });
+    F.arrow([[255, 114], [255, enc.t]]); F.shape({ x: 261, y: 124, text: '256×256×1', ...code('default.py:34 · default.py:38') });
     const bev = F.tokens({ x: 100, y: 200, n: 6, color: YEL, anchor: 'center' });
-    F.arrow([[100, enc.b], bev.top]); F.shape({ x: 106, y: 181, text: '8×8×256', note: 'h×w×c' });
+    F.arrow([[100, enc.b], bev.top]); F.shape({ x: 106, y: 181, text: '8×8×256', note: 'h×w×c', ...code(BEV) });
     F.chip({ x: bev.r + 6, y: 200, tex: '\\mathbf B_t', anchor: 'l' });
     F.text({ x: 252, y: 188, text: 'BEV state @T', size: 10.5 });
 
@@ -35,37 +40,37 @@ PaperFig.render({
     F.text({ x: 314, y: 325, text: 'Trajectory\nEncoder TE\n(코드 기준)', size: 9.5, weight: 700, color: OC, anchor: 'end' });
     const m1 = F.box({ x: 175, y: 322, w: 80, h: 22, label: 'MLP', tone: 'orange', size: 11 });
     F.arrow([[238, 286], [238, 297], [175, 297], m1.top]);
-    F.shape({ x: 92, y: 288, text: '256×8×3', note: '→ 256×24 (flatten)' });
+    F.shape({ x: 92, y: 288, text: '256×8×3', note: '→ 256×24 (flatten)', ...code(POS) });
     const sa = F.box({ x: 175, y: 366, w: 170, h: 30, label: 'Self-attention  ×2', sub: 'attention map 256×256 · 후보끼리', tone: 'purple', size: 11 });
-    F.arrow([m1.bottom, sa.top]); F.shape({ x: 181, y: 342, text: '256×256', note: 'N×c' });
+    F.arrow([m1.bottom, sa.top]); F.shape({ x: 181, y: 342, text: '256×256', note: 'N×c', ...code('WoTE_model.py:77') });
     const cat = F.box({ x: 175, y: 412, w: 60, h: 22, label: 'concat', tone: 'white', size: 10.5 });
-    F.arrow([sa.bottom, cat.top]); F.shape({ x: 181, y: 391, text: '256×256', kind: 'est' });
+    F.arrow([sa.bottom, cat.top]); F.shape({ x: 181, y: 391, text: '256×256', ...code('WoTE_model.py:401') });
     const ego = F.box({ x: 268, y: 412, w: 96, h: 30, label: 'Ego status', sub: 'command · 속도 · 가속도', tone: 'orange', size: 10.5 });
     F.arrow([ego.left, cat.right]);
-    F.text({ x: 268, y: 437, text: '8개 값 → Linear → 256', size: 8.5, color: '#888' });
+    F.shape({ x: 268, y: 437, text: '8 → Linear → 256', size: 8.5, anchor: 'middle', ...code('WoTE_model.py:40 · WoTE_model.py:58') });
     const m2 = F.box({ x: 175, y: 452, w: 80, h: 22, label: 'MLP', tone: 'orange', size: 11 });
-    F.arrow([cat.bottom, m2.top]); F.shape({ x: 169, y: 432, text: '256×512', kind: 'est', anchor: 'end' });
+    F.arrow([cat.bottom, m2.top]); F.shape({ x: 169, y: 432, text: '256×512', anchor: 'end', ...code('WoTE_model.py:95') });
 
     // Trajectory Refinement = TransformerDecoder ×3 (코드) → MLP head → ⊕
     const DY = 494;
     F.line([m2.bottom, [175, DY]]);
-    F.shape({ x: 169, y: 482, text: '256×256', note: 'TE(τ)', anchor: 'end' });
+    F.shape({ x: 169, y: 482, text: '256×256', note: 'TE(τ)', anchor: 'end', ...code('WoTE_model.py:97') });
     const rf = F.transformer({
       cx: 175, y: DY, kind: 'decoder', title: 'Trajectory\nRefinement', rep: '×3', badge: 1,
       self: { sub: 'attention map 256×256 · 후보끼리' },
-      cross: { sub: 'attention map 256×64 (N×hw)', q: 'Q 256×256' }, ffn: { label: 'FFN 256 → 1024 → 256' },
+      cross: { sub: 'map 256×64 (N×hw)', q: 'Q 256×256', ...code(BEV) }, ffn: { label: 'FFN 256 → 1024 → 256', ...code('default.py:74 · WoTE_model.py:190') },
     });
     F.arrow([bev.bottom, [100, 216], [24, 216], [24, rf.kvIn[1]], rf.kvIn]);                 // B_t → K,V
-    F.shape({ x: 30, y: 228, text: '64×256', note: 'hw×c' });
-    F.shape({ x: 30, y: rf.kvIn[1] - 10, text: '64×256' });
+    F.shape({ x: 30, y: 228, text: '64×256', note: 'hw×c', ...code(BEV) });
+    F.shape({ x: 30, y: rf.kvIn[1] - 10, text: '64×256', ...code(BEV) });
     const hd = F.box({ x: 175, y: rf.bottom[1] + 30, w: 110, h: 22, label: 'MLP head', tone: 'green', size: 11 });
-    F.arrow([rf.bottom, hd.top]); F.shape({ x: 181, y: rf.bottom[1] + 10, text: '256×256' });
+    F.arrow([rf.bottom, hd.top]); F.shape({ x: 181, y: rf.bottom[1] + 10, text: '256×256', ...code(DIM) });
     const plus = F.plus({ x: 175, y: hd.b + 25 });
-    F.arrow([hd.bottom, plus.top]); F.shape({ x: 181, y: hd.b + 10, text: 'offset 256×8×3', note: 'N×T×3' });
+    F.arrow([hd.bottom, plus.top]); F.shape({ x: 181, y: hd.b + 10, text: 'offset 256×8×3', note: 'N×T×3', ...code('WoTE_model.py:884') });
     F.chip({ x: 236, y: plus.cy, tex: '\\tau' });
-    F.arrow([[224, plus.cy], plus.right]); F.shape({ x: 250, y: plus.cy, text: '256×8×3' });
+    F.arrow([[224, plus.cy], plus.right]); F.shape({ x: 250, y: plus.cy, text: '256×8×3', ...code(POS) });
     const RY = plus.b + 30;                                                                   // Refined trajectories 줄
-    F.arrow([plus.bottom, [175, RY - 10]]); F.shape({ x: 169, y: RY - 20, text: '256×8×3', anchor: 'end' });
+    F.arrow([plus.bottom, [175, RY - 10]]); F.shape({ x: 169, y: RY - 20, text: '256×8×3', anchor: 'end', ...code(POS) });
     F.text({ x: 140, y: RY, text: 'Refined trajectories', size: 11 });
     F.chip({ x: 206, y: RY, tex: '\\hat\\tau' });
     F.arrow([[220, RY], [262, RY]], { head: 'both' });
@@ -80,7 +85,7 @@ PaperFig.render({
     F.text({ x: 168, y: RY + 23, text: '추론 때만: 다듬은 τ̂\n좌표를 TE에 넣음', size: 8.5, weight: 700, color: BLU, anchor: 'end' });
     const act = F.tokens({ x: 175, y: te2.b + 25, n: 7, color: ORG, anchor: 'center' });
     F.arrow([te2.bottom, act.top], { color: 'blue', w: 1.8 });
-    F.shape({ x: 169, y: te2.b + 10, text: '256×256', anchor: 'end' });
+    F.shape({ x: 169, y: te2.b + 10, text: '256×256', anchor: 'end', ...code('WoTE_model.py:97') });
     F.arrow([[175, 475], [322, 475], [322, act.t - 10], [205, act.t - 10], [205, act.t]], { color: 'red', w: 1.8 });
     F.text({ x: 297, y: 560, text: '학습 때만\nanchor τ\n벡터를\n재사용해\n(b)로 보냄', size: 8.5, weight: 700, color: RED });
     F.text({ x: 175, y: act.b + 12, text: 'Action embedding', size: 10.5 });
@@ -91,17 +96,17 @@ PaperFig.render({
       tensor: [
         ['H, W', '입력 이미지 (256×1024)'],
         ['N', '궤적 후보 수 (256)'],
-        ['h, w', 'BEV state 격자 (8×8)'],
-        ['T', '궤적 시점 수 (8, 코드)'],
-        ['c', '채널 (256, 코드)'],
-        ['K', '미래 step 수 (1, 코드 기본)'],
+        ['h, w', 'BEV state 격자 (8×8, p.4)'],
+        ['T', `궤적 시점 수 (${C('8', 'default.py:13')})`],
+        ['c', `채널 (${C('256', DIM)})`],
+        ['K', `미래 step 수 (${C('1', 'default.py:144')})`],
         ['m', 'reward 수 (im 1 + sim 5)'],
-        ['L', 'semantic class 수 (8, 코드)'],
-        ['H<sub>s</sub>, W<sub>s</sub>', 'semantic map (128×256, 코드)'],
-        ['c<sub>ff</sub>', 'FFN 은닉 (WM 512, Refinement 1024)'],
+        ['L', `semantic class 수 (${C('8', 'default.py:107')})`],
+        ['H<sub>s</sub>, W<sub>s</sub>', `semantic map (${C('128×256', 'default.py:103 · default.py:104')})`],
+        ['c<sub>ff</sub>', `FFN 은닉 (WM ${C('512', 'WoTE_model.py:45')}, Refinement ${C('1024', 'default.py:74')})`],
       ],
       extras: [
-        '<b>256×256</b> <small>N×c</small> = 값 + 논문 기호', '<span class="est">회색 기울임 = 논문에 없음</span>',
+        `${C('8×8×256', BEV)} <small>h×w×c</small> = 값 + 논문 기호`, '초록 값에 마우스 = 코드 위치',
         '<b style="color:#2f5fb3">━ 파랑 선</b> = 추론 때만', '<b style="color:#c0392b">━ 빨강 선</b> = 학습 때만',
         '검정 선 = 학습·추론 공통', '회색 점선 = 정답(teacher) 쪽',
         '<b>×2 ×3</b> 같은 층 반복', '<b>↕ ↔</b> loss (학습 때만)',
@@ -123,20 +128,20 @@ PaperFig.render({
     const bIn = F.tokens({ x: 446, y: 74, n: 6, color: YEL });
     F.arrow([[174, 200], [336, 200], [336, 52], [bIn.cx, 52], bIn.top]);          // B_t
     F.arrow([act.right, [336, act.cy], [336, 240], [352, 240], [352, 100], [aIn.cx, 100], aIn.bottom]);     // a_t^i
-    F.shape({ x: 262, y: act.cy + 11, text: '256×256', note: 'N×c', anchor: 'middle' });
+    F.shape({ x: 262, y: act.cy + 11, text: '256×256', note: 'N×c', anchor: 'middle', ...code(DIM) });
     F.text({ x: 633, y: 126, text: '[코드] WM 앞뒤로 action\nfeature를 BEV의 ego 위치\n칸에 더한다 (본문·원본\n그림에 없음)', size: 8.5, color: OC, anchor: 'start' });
     F.chip({ x: 572, y: 53, tex: '(\\mathbf B_t,\\mathbf a^i_t)' });
     F.text({ x: 686, y: 56, text: 'state–action pair', size: 10 });
     F.text({ x: 686, y: 70, text: '후보마다 한 쌍, 256쌍 병렬', size: 8.5, color: '#888' });
-    F.arrow([bIn.bottom, [cx, 118]]); F.shape({ x: cx + 6, y: 100, text: '65×256', note: '(hw+1)×c' });
+    F.arrow([bIn.bottom, [cx, 118]]); F.shape({ x: cx + 6, y: 100, text: '65×256', note: '(hw+1)×c', ...code('WoTE_model.py:91 · WoTE_model.py:92') });
     F.chip({ x: 594, y: 100, tex: '\\mathbf F_i' });
     const wm = F.transformer({
       cx, y: 118, kind: 'encoder', title: 'BEV World\nModel', rep: '×2', badge: 2,
-      self: { sub: 'attention map 65×65 = (hw+1)²' }, ffn: { label: 'FFN 256 → 512 → 256' },
+      self: { sub: 'map 65×65 = (hw+1)²', ...code('WoTE_model.py:91') }, ffn: { label: 'FFN 256 → 512 → 256', ...code('WoTE_model.py:45 · WoTE_model.py:103') },
     });
     const aOut = F.tokens({ x: 428, y: 345, n: 1, color: ORG });
     const bOut = F.tokens({ x: 446, y: 345, n: 6, color: YEL });
-    F.arrow([wm.bottom, [cx, 339]]); F.shape({ x: cx + 6, y: 325, text: '65×256', note: '(hw+1)×c' });
+    F.arrow([wm.bottom, [cx, 339]]); F.shape({ x: cx + 6, y: 325, text: '65×256', note: '(hw+1)×c', ...code('WoTE_model.py:91 · WoTE_model.py:92') });
     F.chip({ x: 526, y: 365, tex: '(\\mathbf B^i_{t+1},\\mathbf a^i_{t+1})', anchor: 'l' });
     F.arrow([bOut.right, [625, 345], [625, 74], [bIn.r + 2, 74]], { color: 'purple' });  // recurrent
     F.text({ x: 633, y: 196, text: '예측을 다시 입력\n(recurrent, K step)', size: 9, color: PUR, anchor: 'start' });
@@ -151,18 +156,18 @@ PaperFig.render({
     const catA = F.box({ x: 410, y: 419, w: 80, h: 30, label: 'concat', sub: 'a_t … a_{t+K}', tone: 'white', size: 10.5 });
     const catB = F.box({ x: 560, y: 419, w: 130, h: 30, label: 'concat (channel)', sub: 'B_t … B_{t+K}', tone: 'white', size: 10.5 });
     const mlpA = F.box({ x: 410, y: 468, w: 60, h: 24, label: 'MLP', tone: 'green', size: 11 });
-    F.arrow([catA.bottom, mlpA.top]); F.shape({ x: 416, y: 445, text: '512', note: '(K+1)c' });
+    F.arrow([catA.bottom, mlpA.top]); F.shape({ x: 416, y: 445, text: '512', note: '(K+1)c', kind: 'est' });
     const conv = F.box({ x: 560, y: 468, w: 96, h: 24, label: 'Conv2D', tone: 'blue', size: 11 });
-    F.arrow([catB.bottom, conv.top]); F.shape({ x: 566, y: 445, text: '8×8×512', note: 'h×w×(K+1)c' });
+    F.arrow([catB.bottom, conv.top]); F.shape({ x: 566, y: 445, text: '8×8×512', note: 'h×w×(K+1)c', ...code('WoTE_model.py:111') });
     const gap = F.box({ x: 560, y: 514, w: 120, h: 24, label: 'Global avg pool', tone: 'blue', size: 11 });
-    F.arrow([conv.bottom, gap.top]); F.shape({ x: 566, y: 491, text: '8×8×256', kind: 'est', note: 'h×w×c (코드)' });
+    F.arrow([conv.bottom, gap.top]); F.shape({ x: 566, y: 491, text: '8×8×256', note: 'h×w×c', ...code('WoTE_model.py:111 · WoTE_model.py:844') });
     const catS = F.box({ x: 485, y: 566, w: 80, h: 24, label: 'concat', tone: 'white', size: 10.5 });
     F.arrow([mlpA.bottom, [410, 566], catS.left]);
-    F.chip({ x: 404, y: 522, tex: '\\mathbf a^i_{all}', anchor: 'r' }); F.shape({ x: 416, y: 550, text: '256' });
+    F.chip({ x: 404, y: 522, tex: '\\mathbf a^i_{all}', anchor: 'r' }); F.shape({ x: 416, y: 550, text: '256', kind: 'est' });
     F.arrow([gap.bottom, [560, 566], catS.right]);
-    F.chip({ x: 566, y: 546, tex: '\\mathbf B_{pool}', anchor: 'l' }); F.shape({ x: 554, y: 546, text: '256', anchor: 'end' });
+    F.chip({ x: 566, y: 546, tex: '\\mathbf B_{pool}', anchor: 'l' }); F.shape({ x: 554, y: 546, text: '256', anchor: 'end', ...code('WoTE_model.py:111 · WoTE_model.py:852') });
     const head = F.box({ x: 485, y: 609, w: 110, h: 24, label: 'MLP head', tone: 'yellow', size: 11 });
-    F.arrow([catS.bottom, head.top]); F.shape({ x: 491, y: 588, text: '512', note: '2c' });
+    F.arrow([catS.bottom, head.top]); F.shape({ x: 491, y: 588, text: '512', note: '2c', kind: 'est' });
     F.chip({ x: 552, y: 588, tex: '\\mathbf S^i' });
     F.badge({ x: 406, y: 609, n: 5 });
     F.arrow([head.bottom, [485, 650]]); F.shape({ x: 491, y: 640, text: '6', note: 'm = im 1 + sim 5' });
@@ -179,7 +184,7 @@ PaperFig.render({
     F.note({
       x: 352, y: 800, w: 380, tone: 'purple',
       html: '<span class="ttl">(b)에서 공개 코드로 확인한 것</span><br>' +
-        '· $h=w=8$, $c=256$, world model = TransformerEncoder 2층 (본문 Sec 4.2는 "decoder layers")<br>' +
+        '· $c=256$, world model = TransformerEncoder 2층 (본문 Sec 4.2는 "decoder layers")<br>' +
         '· 기본 설정은 world model 1번 (0 s → 4 s). Table 5의 최고는 2번 (0 → 2 → 4 s)<br>' +
         '· Reward: 코드는 $a_t$, $a_{t+1}$, $B_{pool}$을 한 번에 concat (768) → MLP → 256 → head 6개 (각 256 → 1)<br>' +
         '· 미래 map 정답 = 로그의 4 s 뒤 다른 차량 + 후보 위치에 그린 ego box. 장면마다 무작위 anchor 1개, 마지막 step만<br>' +
@@ -199,10 +204,10 @@ PaperFig.render({
     F.chip({ x: 1040, y: 144, tex: '\\mathbb B^*_{t+k}' });
 
     const dec = F.box({ x: 840, y: 345, w: 124, h: 30, label: 'decode', sub: 'upsample + transposed conv', tone: 'blue', size: 11 });
-    F.arrow([[625, 345], dec.left], { color: 'red', dash: true }); F.shape({ x: 700, y: 336, text: '64×256', anchor: 'middle' });
+    F.arrow([[625, 345], dec.left], { color: 'red', dash: true }); F.shape({ x: 700, y: 336, text: '64×256', anchor: 'middle', ...code(BEV) });
     const pm = F.box({ x: 960, y: 345, w: 76, h: 26, label: 'map 예측', tone: 'yellow', size: 10.5 });
     F.arrow([dec.right, pm.left], { color: 'red' });
-    F.shape({ x: 934, y: 317, text: '128×256×8', note: 'H_s×W_s×L', anchor: 'end' });
+    F.shape({ x: 934, y: 317, text: '128×256×8', note: 'H_s×W_s×L', anchor: 'end', ...code('default.py:107 · default.py:114') });
     F.chip({ x: 966, y: 317, tex: '\\mathbb B_{t+k}' });
     const gm = F.box({ x: 1050, y: 345, w: 66, h: 26, label: 'map 정답', tone: 'gray', size: 10.5 });
     F.arrow([pm.right, gm.left], { head: 'both' });

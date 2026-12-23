@@ -11,20 +11,22 @@
 
 미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. 나머지는 처음 실행할 때 Claude가 확인하고, 없는 것만 물어본 뒤 대신 설치합니다. 관리자 암호가 필요한 것은 입력할 명령을 알려 줍니다(Mac에 [Homebrew](https://brew.sh)가 없을 때 등).
 
-| 프로그램 | 쓰는 곳 | 없으면 |
-|---|---|---|
-| Python 3.9 이상 | HTML 만들기, 누락 점검 | 쓸 수 없음 |
-| [MinerU](https://github.com/opendatalab/MinerU) 4.1.3 | PDF에서 본문 · 수식 · 그림 꺼내기 | 쓸 수 없음 |
-| poppler | PDF 쪽을 그림으로 읽기 | 쓸 수 없음 |
-| Chrome이나 Edge | 수식이 깨지지 않았는지 점검 | HTML은 만들어지고 점검만 빠짐 |
+<table>
+  <tr><th width="280">프로그램</th><th width="400">쓰는 곳</th><th width="320">없으면</th></tr>
+  <tr><td>Python 3.9 이상</td><td>HTML 만들기, 누락 점검</td><td>쓸 수 없음</td></tr>
+  <tr><td><a href="https://github.com/opendatalab/MinerU">MinerU</a> 4.1.3</td><td>PDF에서 본문 · 수식 · 그림 꺼내기</td><td>쓸 수 없음</td></tr>
+  <tr><td>poppler</td><td>PDF 쪽을 그림으로 읽기</td><td>쓸 수 없음</td></tr>
+  <tr><td>Chrome이나 Edge</td><td>수식이 깨지지 않았는지 점검</td><td>HTML은 만들어지고 점검만 빠짐</td></tr>
+</table>
 
 **용량이 큰 것은 MinerU 하나입니다.** 프로그램과 모델을 합쳐 Mac은 3GB 남짓, Windows와 Linux는 1.5GB쯤 자리를 차지합니다. 추출은 내 컴퓨터에서 돌고(MinerU에 원격 서버를 따로 설정했다면 그 서버를 씁니다), 번역할 때는 Claude가 논문 내용을 읽습니다.
 
-| 컴퓨터 | 되나요 |
-|---|---|
-| Mac (M1 이후, macOS 14 이상) | 됩니다. 메모리 16GB 이상을 권합니다 |
-| Windows 10 · 11 (Intel · AMD), Linux | 됩니다. 그래픽카드가 없어도 됩니다 |
-| Intel Mac, macOS 13 이하, Windows ARM (Snapdragon) | **안 됩니다.** MinerU가 지원하지 않습니다 |
+<table>
+  <tr><th width="450">컴퓨터</th><th width="550">되나요</th></tr>
+  <tr><td>Mac (M1 이후, macOS 14 이상)</td><td>됩니다. 메모리 16GB 이상을 권합니다</td></tr>
+  <tr><td>Windows 10 · 11 (Intel · AMD), Linux</td><td>됩니다. 그래픽카드가 없어도 됩니다</td></tr>
+  <tr><td>Intel Mac, macOS 13 이하, Windows ARM (Snapdragon)</td><td><b>안 됩니다.</b> MinerU가 지원하지 않습니다</td></tr>
+</table>
 
 어디까지 시험했는지는 [첫 화면](../../README.md#설치)에 있습니다. 결과 HTML은 수식을 그릴 때 인터넷(KaTeX CDN)을 씁니다.
 
@@ -43,18 +45,20 @@ Claude Code 안에서 두 줄을 차례로 입력합니다.
 
 ## 사용
 
-| 입력 | 결과 |
-|---|---|
-| `/paper2ko ./my-paper` | 논문 전체 번역 |
-| `/paper2ko ./my-paper 3.1-3.4` | 3.1절부터 3.4절까지만 |
+<table>
+  <tr><th width="450">입력</th><th width="550">결과</th></tr>
+  <tr><td><code>/paper2ko ./my-paper</code></td><td>논문 전체 번역</td></tr>
+  <tr><td><code>/paper2ko ./my-paper 3.1-3.4</code></td><td>3.1절부터 3.4절까지만</td></tr>
+</table>
 
 `./my-paper`는 PDF 하나가 든 폴더입니다. **논문마다 폴더를 따로** 만드세요. 중간에 멈췄으면 같은 명령을 다시 입력해 이어서 번역합니다.
 
-| 파일 | 내용 |
-|---|---|
-| `translation.html` | 읽기용 번역본. 그림이 안에 들어 있어 이 파일만 옮겨도 됩니다 |
-| `translation.md` | 번역 원본. 고치고 싶으면 Claude에게 "이 부분 바꿔 줘"라고 하면 됩니다 |
-| `extracted/` | PDF에서 꺼낸 본문과 그림 |
+<table>
+  <tr><th width="300">파일</th><th width="700">내용</th></tr>
+  <tr><td><code>translation.html</code></td><td>읽기용 번역본. 그림이 안에 들어 있어 이 파일만 옮겨도 됩니다</td></tr>
+  <tr><td><code>translation.md</code></td><td>번역 원본. 고치고 싶으면 Claude에게 "이 부분 바꿔 줘"라고 하면 됩니다</td></tr>
+  <tr><td><code>extracted/</code></td><td>PDF에서 꺼낸 본문과 그림</td></tr>
+</table>
 
 ## 알아 둘 점
 

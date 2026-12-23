@@ -2,7 +2,8 @@
 :root {
   --ink: #222; --muted: #777; --faint: #999;
   --shape: #2f5fb3;          /* 논문 근거 shape (파랑 굵게) */
-  --est: #8a8a8a;            /* 추정 shape (회색 기울임) */
+  --code: #0b7a62;           /* 공개 코드에서 확인한 값 (초록 고정폭) */
+  --est: #8a8a8a;            /* 계산·추정 shape (회색 기울임) */
   --sym: #5b3fc4;            /* 논문 기호 chip */
   --sym-line: #9d89e0;
   --where: #5b3fc4;
@@ -66,6 +67,11 @@ body {
 .legend .grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 3px; }
 .legend .grid2 b { color: var(--shape); }
 .est { color: var(--est); font-style: italic; }
+.code { color: var(--code); font-weight: 700; font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace; font-size: .95em; }
+#pf-src { margin-top: -10px; }
+#pf-src .paper { color: var(--shape); }
+#pf-src a { color: inherit; }
+#pf-src .code { word-spacing: -.3em; }
 .legend .sw { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-right: 4px; border: 1px solid #c97a45; background: #f0a070; }
 .legend .notes { color: var(--muted); margin-top: 8px; }
 .legend .notes div { margin: 2px 0; }
