@@ -28,7 +28,7 @@ MinerU 버전이나 `extract.py`, 설치 명령을 고쳤으면 `mineru`도 돌�
 ## 예시 논문을 넣을 때
 CC BY 또는 CC0 논문만 넣는다. arXiv 초록 쪽의 "view license"에서 확인하고, [demo/NOTICE](demo/NOTICE)에 원작·라이선스·바꾼 점을 적는다.
 논문 속 사진은 제3자의 것일 수 있다. **출처와 자유 이용 조건을 확인할 수 있는 것만** 넣고 [demo/NOTICE](demo/NOTICE)에 적는다.
-`demo/`에는 README에 보이는 그림만 둔다. 그 그림을 만든 원본(fig.js, 번역문, 배너)은 태그 `paper2arch-v0.3.0`의 `demo/`에 있고, 다시 만드는 방법은 그 태그의 `CONTRIBUTING.md`에 있다. WoTE의 원본은 `plugins/paper2arch/skills/paper2arch/examples/wote.fig.js`다.
+`demo/`에는 README에 보이는 그림만 둔다. 그 그림을 만든 원본(fig.js, 번역문, 배너)은 태그 `paper2arch-v0.3.0`의 `demo/`에 있고, 다시 만드는 방법은 그 태그의 `CONTRIBUTING.md`에 있다. 1.0.0에서 다시 만든 DETR 두 장(`detr.ko.png`, `detr.en.png`)의 원본은 커밋 `3f561fb`의 `demo/`에 있다. WoTE의 원본은 `plugins/paper2arch/skills/paper2arch/examples/wote.fig.js`다.
 
 ## 버전 올리기
 `plugin.json`의 `version`과 `CHANGELOG.md`를 함께 올린다. `version`이 그대로면 이미 설치한 사람은 새 내용을 받지 못한다.
