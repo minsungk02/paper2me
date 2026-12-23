@@ -141,7 +141,7 @@ wait
 printf '%%PDF-1.3\n%%%%\n1 0 obj <</Producer (Skia/PDF m159)>> endobj\n%%%%EOF\n' > "$T/ko/ko-ok/translation_EchoMatch.pdf"
 echo '<script type="application/json" id="anno-data">{}</script>' >> "$T/ko/ko-ok/translation.html"
 cp "$T/ko/ko-ok/translation.md" "$T/ok.md"   # 종이보다 넓은 표를 잠깐 넣는다
-$PY -c "print('\n<table><tr>' + '<td>12345678</td>' * 20 + '</tr></table>\n\n**표 9. 넓은 표.**')" >> "$T/ko/ko-ok/translation.md"
+printf '\n<table><tr>%s</tr></table>\n\n**표 9. 넓은 표.**\n' "$(printf '<td>12345678</td>%.0s' {1..20})" >> "$T/ko/ko-ok/translation.md"
 for _ in 1 2; do $PY "$KO/translate.py" "$T/ko/ko-ok" --no-open; done > "$T/pdf.log" 2>&1   # 두 번 만들어도 필기 없는 것은 쌓이지 않는다
 mv "$T/ok.md" "$T/ko/ko-ok/translation.md"
 grep -q "줄인 표·식 1개" "$T/pdf.log" && ok "ko PDF 넓은 표" || { bad "ko PDF 넓은 표"; cat "$T/pdf.log"; }
