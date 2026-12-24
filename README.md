@@ -208,6 +208,7 @@ claude plugin update paper2ko@paper2me
   <tr><td>paper2ppt</td><td>Deformable DETR (16쪽), 15분 발표</td><td><b>17분</b><br>출력 9.0만 · 입력 602만</td></tr>
   <tr><td>paper2ppt</td><td>WOD-E2E (15쪽, 데이터셋 논문), 15분 발표</td><td><b>19분</b><br>출력 10.0만 · 입력 776만</td></tr>
   <tr><td>paper2me (셋을 한 번에)</td><td>WoTE (11쪽), 12분 발표</td><td><b>29분</b><br>출력 19.3만 · 입력 1,627만</td></tr>
+  <tr><td>paper2me (구조도 없이 번역과 덱)</td><td>Data-Centric AD (12쪽, 서베이), 15분 발표</td><td><b>19분</b><br>출력 14.3만 · 입력 1,299만</td></tr>
 </table>
 
 - 구독 요금제에서는 그만큼 사용 한도에서 빠지고, 사용 크레딧을 켜 두었다면 한도를 넘긴 만큼 돈이 듭니다. 실제로 쓴 양은 끝난 뒤 `/usage`로 볼 수 있습니다.

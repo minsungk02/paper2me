@@ -186,6 +186,7 @@ make('ppt-outside', "d.t(80, 180, '64×256'", "d.t(-200, 180, '64×256'")
 make('ppt-box', "120, 60, 'encoder'", "40, 60, 'encoder'")
 make('ppt-card', "b = d.layer('B');", "d.box(480, 220, 100, 80); d.t(530, 260, 'attention map', align='c'); b = d.layer('B');")
 make('ppt-eq-wide', r"d.eq(300, 100, r'S_{ij}=\frac{x^2}{\sqrt{d}}')", r"d.eq(392, 100, r'S_{ij}=" + 'x_1+' * 24 + r"\frac{x^2}{\sqrt{d}}', 20, 'c'); s.caption('구조', 'left')")
+make('ppt-arrow', "b = d.layer('B');", "d.block(300, 240, 120, 50, 'decoder'); d.arrow(300, 240, 420, 240); b = d.layer('B');")
 make('ppt-clicks', '설명 (클릭) 설명', '설명')
 make('ppt-source', '출처: p.2', '끝')
 make('ppt-circled', '점수가 높은', '① 점수가 높은')
@@ -214,6 +215,7 @@ ppt-outside 슬라이드 밖으로 나감
 ppt-box 글이 상자보다 큼
 ppt-card 글이 테두리에 닿거나 넘음
 ppt-eq-wide 식이 그림 자리보다 넓음
+ppt-arrow 화살표 끝이 상자 안
 ppt-clicks 노트의 (클릭)은 0번
 ppt-source 노트에 출처
 ppt-circled 원기호 번호

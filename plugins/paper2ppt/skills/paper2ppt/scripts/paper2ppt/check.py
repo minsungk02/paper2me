@@ -83,6 +83,21 @@ def wrap(words, width):
     return n, at
 
 
+def _arrows(slide):
+    """글이 든 상자 안에서 시작하거나 끝나는 화살표. 상자의 글을 지나간다."""
+    L = [q for q in leaves(slide) if q[1] is not None]; boxes = []; msg = []
+    for e, x, y, w, h in L:
+        if e.tag != qn('p:sp') or e.find(qn('p:spPr') + '/' + qn('a:solidFill')) is None: continue
+        g = e.find(qn('p:spPr') + '/' + qn('a:prstGeom')); t = ''.join(r.text or '' for r in e.iter(qn('a:t'))).strip()
+        if t and g is not None and g.get('prst') in ('rect', 'roundRect', 'ellipse'): boxes.append((x, y, x + w, y + h, t))
+    for e, x, y, w, h in L:
+        if e.tag != qn('p:cxnSp'): continue
+        f = e.find(qn('p:spPr') + '/' + qn('a:xfrm')); fx, fy = f.get('flipH') == '1', f.get('flipV') == '1'
+        for px, py in ((x + w * fx, y + h * fy), (x + w * (not fx), y + h * (not fy))):
+            msg += [f'화살표 끝이 상자 안으로 들어감: {t[:24]!r}' for a, b, c, d, t in boxes if min(px - a, c - px, py - b, d - py) > .06]
+    return msg
+
+
 def check_slide(n, slide, font):
     msg = []; look = Look(slide); boxes = []; cards = []; tree = slide.shapes._spTree
     ids = [e.get('id') for e in tree.iter(qn('p:cNvPr')) if not _fallback(e)]; dup = {i for i in ids if ids.count(i) > 1}
@@ -133,6 +148,7 @@ def check_slide(n, slide, font):
     for x0, y0, x1, y1, t, _, *k in boxes:      # 카드 안에 놓은 글이 옆 테두리에 닿거나 넘는 것. 글 바로 아래의 카드 하나만 본다
         under = [q for q in cards[:k[0] if k else 0] if q[0] < (x0 + x1) / 2 < q[2] and q[1] < (y0 + y1) / 2 < q[3]]
         if under and (q := under[-1])[3] - q[1] > 2 * (y1 - y0) and (x0 < q[0] + .02 or x1 > q[2] - .02) and x1 - x0 < 1.3 * (q[2] - q[0]): msg.append(f'글이 테두리에 닿거나 넘음: {t!r}')
+    msg += _arrows(slide)
     for i, p in enumerate(boxes):
         for q in boxes[i + 1:]:
             ox, oy = min(p[2], q[2]) - max(p[0], q[0]), min(p[3], q[3]) - max(p[1], q[1])
