@@ -1,7 +1,8 @@
 #!/bin/bash
 # 배포 전 자동 검사. 사용: bash tests/smoke.sh   (macOS · Linux · Windows의 Git Bash, Chrome이나 Edge 필요, 1분 안쪽)
 # SHOTS=<폴더>를 주면 정상 시트의 스크린샷을 그 폴더에 남긴다
-# 1) 플러그인 형식  2) paper2arch 예시 빌드  3) 점검이 잘못된 시트를 잡는지  4) paper2ko 견본 번역과 잘못된 번역  5) 개인 정보·경로  6) LICENSE·링크
+# 1) 플러그인 형식  2) paper2arch 예시 빌드  3) 점검이 잘못된 시트를 잡는지  4) paper2ko 견본 번역과 잘못된 번역  5) paper2ppt 예시 덱과 잘못된 덱  6) 개인 정보·경로  7) LICENSE·링크
+# paper2ppt에는 uv가 필요하다. LibreOffice가 있으면 덱의 화면까지 만든다
 set -u
 cd "$(dirname "$0")/.."
 K=plugins/paper2arch/skills/paper2arch
@@ -156,15 +157,82 @@ expect_ko ko-ok "^result UNCHECKED" dead
 $PY -c "import sys; from pathlib import Path; sys.path.insert(0, '$KO'); import extract; extract.build_index(Path('$T/ko/ko-ok/extracted'))"
 $PY "$KO/translate.py" "$T/ko/ko-ok" --plan > "$T/plan.log" 2>&1 && grep -q "그림 1 .*extracted/images/fig1.png" "$T/plan.log" && ok "ko --plan" || { bad "ko --plan"; cat "$T/plan.log"; }
 
-# 5) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
+# 5) paper2ppt: 예시 덱과, 짧은 덱을 한 군데씩 망가뜨린 것. 한글과 빈칸이 든 폴더에서 돌린다
+PP=plugins/paper2ppt/skills/paper2ppt; S="$T/논문 폴더"; mkdir -p "$S"; cp -r "$PP/examples/DETR" "$S/DETR"; rm -f "$S"/DETR/*.pptx "$S/DETR/.paper2ppt.json"
+PYV=$($PY -c 'import sys; print(sys.executable)')
+$PY - "$S" <<'P'
+import os, sys
+s = r"""from paper2ppt import *
+D = Deck('T'); D.cover('A made-up paper'); D.contents([('Method', '방법'), ('Experiments', '결과')]); D.divider('Method', ['구조'])
+s = D.slide('Model Architecture'); d = s.draw('left')
+a = d.layer('A'); d.block(80, 100, 120, 60, 'encoder'); d.t(80, 180, '64×256', align='c')
+b = d.layer('B'); d.eq(300, 100, r'S_{ij}=\frac{x^2}{\sqrt{d}}'); d.icon('trained', 300, 200); d.cells(400, 60, 2, 2, 40, texts=[[1, 2], [3, 4]])
+t = s.text([(0, '비교'), (1, '점수가 높은 짝을 고름')]); s.clicks([b, t.p(1)]); s.notes('(10초) 설명 (클릭) 설명\n출처: p.1')
+s = D.slide('Comparison with Baseline'); s.bars(['A', 'B'], {'Baseline': [68.3, 60], 'EchoMatch': [71.5, 63.2]}); s.caption('점수', 'left'); s.notes('출처: p.2')
+D.end(); D.save()
+"""
+def make(name, a='', b=''):
+    assert a in s, (name, a)
+    os.makedirs(f'{sys.argv[1]}/{name}'); open(f'{sys.argv[1]}/{name}/deck.py', 'w', encoding='utf-8').write(s.replace(a, b, 1))
+make('ppt-ok')
+make('ppt-long-title', 'Model Architecture', 'Model Architecture with an Encoder, a Decoder and a Similarity Head for Clips and Text')
+make('ppt-title-sentence', 'Comparison with Baseline', '제안한 방법이 3.2점 높음')
+make('ppt-overflow', "(1, '점수가 높은 짝을 고름')", "*[(1, '점수가 높은 짝을 고름')] * 20")
+make('ppt-small', "'64×256', align", "'64×256', 9, align")
+make('ppt-overlap', "d.t(80, 180, '64×256'", "d.t(80, 100, '64×256'")
+make('ppt-touch', "d.t(80, 180, '64×256', align='c')", "d.t(80, 180, 'B<s>t</s>', align='c'); d.t(80, 198, '칸마다 c차원', align='c')")
+make('ppt-number', '점수가 높은 짝을 고름', 'Driving Score 61.71, TCP 59.90')
+make('ppt-outside', "d.t(80, 180, '64×256'", "d.t(-200, 180, '64×256'")
+make('ppt-box', "120, 60, 'encoder'", "40, 60, 'encoder'")
+make('ppt-card', "b = d.layer('B');", "d.box(480, 220, 100, 80); d.t(530, 260, 'attention map', align='c'); b = d.layer('B');")
+make('ppt-eq-wide', r"d.eq(300, 100, r'S_{ij}=\frac{x^2}{\sqrt{d}}')", r"d.eq(392, 100, r'S_{ij}=" + 'x_1+' * 24 + r"\frac{x^2}{\sqrt{d}}', 20, 'c'); s.caption('구조', 'left')")
+make('ppt-clicks', '설명 (클릭) 설명', '설명')
+make('ppt-source', '출처: p.2', '끝')
+make('ppt-circled', '점수가 높은', '① 점수가 높은')
+make('ppt-latex', r'\sqrt', r'\nosuch')
+make('ppt-inside', 's.clicks([b', 's.clicks([b.shapes[1]')
+P
+# expect_ppt <이름> <출력에 있어야 하는 글> [build에 더할 것]
+expect_ppt() {
+  uv run -q --python "$PYV" "$PP/scripts/ppt.py" build "$S/$1/deck.py" "${@:3}" > "$T/$1.log" 2>&1
+  if grep -q "$2" "$T/$1.log"; then ok "$1 → $2"; else bad "$1 (expected: $2)"; tail -20 "$T/$1.log" | sed 's/^/      /'; fi
+}
+if command -v uv > /dev/null; then
+  uv run -q --python "$PYV" "$PP/scripts/ppt.py" setup > "$T/setup.log" 2>&1   # 패키지를 먼저 받아 둔다
+  if grep -q "^ok .*LibreOffice" "$T/setup.log"; then expect_ppt DETR "^result OK" --shot "$T/DETR-shots"; else echo "skip  LibreOffice가 없어 덱의 화면은 만들지 않음"; expect_ppt DETR "^result OK"; fi
+  [ -n "${SHOTS:-}" ] && [ -e "$T/DETR-shots/sheet.png" ] && mkdir -p "$SHOTS" && cp "$T/DETR-shots/sheet.png" "$SHOTS/DETR-deck.png"
+  expect_ppt ppt-ok "^result OK" & turn
+  while read -r n want; do expect_ppt "$n" "$want" & turn; done <<'L'
+ppt-long-title 제목이 두 줄
+ppt-title-sentence 제목이 문장임
+ppt-overflow 글이 자리보다 큼
+ppt-small 그림 속 글자가 9pt
+ppt-overlap 글이 겹침
+ppt-touch 글이 겹침
+ppt-number 마지막 줄에
+ppt-outside 슬라이드 밖으로 나감
+ppt-box 글이 상자보다 큼
+ppt-card 글이 테두리에 닿거나 넘음
+ppt-eq-wide 식이 그림 자리보다 넓음
+ppt-clicks 노트의 (클릭)은 0번
+ppt-source 노트에 출처
+ppt-circled 원기호 번호
+ppt-latex 지원하지 않는 명령
+ppt-inside 묶음 안의 도형은 따로
+L
+  wait
+  echo x >> "$S/ppt-ok/T.pptx"; expect_ppt ppt-ok "^덮어쓰지 않음"   # 사용자가 고친 덱
+else bad "uv가 없어 paper2ppt를 검사하지 못함"; fi
+
+# 6) 공개하면 안 되는 것: 개인 경로, 이메일, 내 공부 폴더 참조
 priv() { grep -rnE "$@" -i --exclude-dir=.git --exclude-dir=__pycache__ --exclude=smoke.sh . >> "$T/priv.log"; }
 priv '[/\\]Users[/\\][^/\\ <]|/home/[^/ <]'   # 이미지 속까지 본다. Windows의 역슬래시와 한글 이름도
-priv '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero\.py|paper-(read|render|wrap|translate)' -I   # 글 파일만: 이미지의 바이트가 우연히 이메일처럼 보인다
+priv '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|papers/20[0-9]{2}_|zotero\.py|paper-(read|render|wrap|translate|arch|ppt|code)' -I   # 글 파일만: 이미지의 바이트가 우연히 이메일처럼 보인다
 if [ -s "$T/priv.log" ]; then
   bad "personal paths or addresses"; cut -c1-200 "$T/priv.log"
 else ok "no personal paths or addresses"; fi
 
-# 6) 플러그인 안의 LICENSE 사본과 README 링크
+# 7) 플러그인 안의 LICENSE 사본과 README 링크
 for d in plugins/*/; do cmp -s LICENSE "${d}LICENSE" && ok "LICENSE copy $d" || bad "${d}LICENSE differs from LICENSE"; done
 for f in README.md plugins/*/README*.md; do
   for l in $(grep -oE '\]\([^)#]+|(src|href)="[^"#]+' "$f" | sed -E 's/^(\]\(|src="|href=")//' | grep -v '^http'); do [ -e "$(dirname "$f")/$l" ] || bad "$f: broken link $l"; done

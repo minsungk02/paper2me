@@ -1,0 +1,11 @@
+{
+  "name": "paper2me",
+  "version": "1.0.0",
+  "description": "논문 PDF 하나 → 한국어 번역본 + 구조도 + 발표 PPT 초안을 한 번에 (paper2ko, paper2arch, paper2ppt를 이어서 실행)",
+  "author": { "name": "minsungk02" },
+  "homepage": "https://github.com/minsungk02/paper2me",
+  "repository": "https://github.com/minsungk02/paper2me",
+  "license": "MIT",
+  "keywords": ["paper", "translation", "architecture", "slides", "korean"],
+  "dependencies": ["paper2ko", "paper2arch", "paper2ppt"]
+}

@@ -23,9 +23,11 @@
   <tr><th width="200">스킬</th><th width="560">하는 일</th><th width="240">결과 언어</th></tr>
   <tr><td><a href="plugins/paper2arch/README.ko.md"><b>paper2arch</b></a></td><td>논문 PDF → 구조도 한 장 + 모든 식 카드</td><td>한국어 · 영어</td></tr>
   <tr><td><a href="plugins/paper2ko/README.md"><b>paper2ko</b></a></td><td>논문 PDF → 전체 한국어 번역본 (HTML + PDF)</td><td>한국어</td></tr>
+  <tr><td><a href="plugins/paper2ppt/README.md"><b>paper2ppt</b></a></td><td>논문 PDF → 고칠 수 있는 발표용 PowerPoint 초안</td><td>한국어</td></tr>
+  <tr><td><a href="plugins/paper2me/README.md"><b>paper2me</b></a></td><td>위의 셋을 한 번에. 앞에서 만든 것을 뒤에서 다시 씀</td><td>한국어</td></tr>
 </table>
 
-> **English** — Claude Code skills that make research papers easier to read. `paper2arch` turns a paper PDF into a one-page architecture diagram with tensor shapes and every equation, in English or Korean. `paper2ko` translates a whole paper into Korean, as HTML and PDF. [Read the English guide →](plugins/paper2arch/README.md)
+> **English** — Claude Code skills that make research papers easier to read. `paper2arch` turns a paper PDF into a one-page architecture diagram with tensor shapes and every equation, in English or Korean. `paper2ko` translates a whole paper into Korean, as HTML and PDF. `paper2ppt` drafts an editable PowerPoint talk in Korean, and `paper2me` runs all three. [Read the English guide →](plugins/paper2arch/README.md)
 
 ## 이렇게 동작해요
 
@@ -103,31 +105,51 @@
 
 이 예시도 번역한 뒤 원문과 대조해 표현과 그림 몇 곳을 손본 것입니다.
 
+### 발표 자료: DETR
+
+```
+/paper2ppt ./detr 15
+```
+
+[![DETR 발표 덱](demo/detr.deck.png)](demo/detr.deck.png)
+
+그림, 수식, 그래프가 모두 PowerPoint에서 고칠 수 있는 도형입니다. 클릭 순서와 발표자 노트까지 들어 있습니다. [18장 모두 보기](plugins/paper2ppt/skills/paper2ppt/examples/DETR/slides.png)
+
 ## 설치
 
-미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. Claude Code 안에서 한 줄씩 입력합니다. 첫 줄은 한 번만 하면 되고, 스킬은 필요한 것만 설치하세요.
+미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. Claude Code 안에서 한 줄씩 입력합니다. 첫 줄은 한 번만 하면 됩니다. 둘째 줄이면 네 스킬이 모두 설치됩니다.
 
 ```
 /plugin marketplace add minsungk02/paper2me
 ```
+```
+/plugin install paper2me@paper2me
+```
+
+필요한 것만 쓰려면 둘째 줄 대신 아래에서 골라 설치하세요.
+
 ```
 /plugin install paper2arch@paper2me
 ```
 ```
 /plugin install paper2ko@paper2me
 ```
+```
+/plugin install paper2ppt@paper2me
+```
 
 스킬 자체는 글과 작은 스크립트뿐입니다. 스킬이 쓰는 프로그램은 **처음 실행할 때 Claude가 확인하고, 없는 것만 물어본 뒤 대신 설치합니다.** 관리자 암호가 필요한 것은 입력할 명령을 알려 줍니다(Mac에 [Homebrew](https://brew.sh)가 없을 때 등).
 
 <table>
-  <tr><th width="400">쓰는 프로그램</th><th width="300">paper2arch</th><th width="300">paper2ko</th></tr>
-  <tr><td>Python 3.9 이상, poppler (PDF 읽기)</td><td>필요</td><td>필요</td></tr>
-  <tr><td>Chrome이나 Edge</td><td>자동 점검에 사용</td><td>수식 점검과 PDF 만들기에 사용</td></tr>
-  <tr><td>MinerU (모델까지 몇 GB)</td><td><b>필요 없음</b></td><td>필요</td></tr>
+  <tr><th width="280">쓰는 프로그램</th><th width="220">paper2arch</th><th width="260">paper2ko</th><th width="240">paper2ppt</th></tr>
+  <tr><td>Python 3.9 이상, poppler (PDF 읽기)</td><td>필요</td><td>필요</td><td>poppler와 uv 필요</td></tr>
+  <tr><td>Chrome이나 Edge</td><td>자동 점검에 사용</td><td>수식 점검과 PDF 만들기에 사용</td><td>없어도 됨</td></tr>
+  <tr><td>MinerU (모델까지 몇 GB)</td><td><b>필요 없음</b></td><td>필요</td><td><b>필요 없음</b></td></tr>
+  <tr><td>LibreOffice (수백 MB)</td><td>필요 없음</td><td>필요 없음</td><td>화면 확인에 사용</td></tr>
 </table>
 
 <table>
-  <tr><th width="400">컴퓨터</th><th width="250">paper2arch</th><th width="350">paper2ko</th></tr>
+  <tr><th width="400">컴퓨터</th><th width="250">paper2arch, paper2ppt</th><th width="350">paper2ko, paper2me</th></tr>
   <tr><td>Mac (M1 이후)</td><td>✅</td><td>✅ macOS 14 이상</td></tr>
   <tr><td>Windows 10 · 11 (Intel · AMD)</td><td>✅</td><td>✅</td></tr>
   <tr><td>Linux (Ubuntu · Debian 등)</td><td>✅</td><td>✅</td></tr>
@@ -147,6 +169,8 @@ claude plugin update paper2arch@paper2me
 claude plugin update paper2ko@paper2me
 ```
 
+새로 나온 paper2ppt와 paper2me는 업데이트로 생기지 않으니 위의 설치 줄로 넣으세요.
+
 앞으로 저절로 받으려면 Claude Code에서 `/plugin`을 열고 **Marketplaces** 탭에서 `paper2me`의 자동 업데이트를 켜세요.
 
 ## 사용
@@ -155,15 +179,17 @@ claude plugin update paper2ko@paper2me
 
 <table>
   <tr><th width="500">입력</th><th width="500">결과</th></tr>
+  <tr><td><code>/paper2me ./my-paper</code></td><td>번역본, 구조도, 발표 덱을 모두</td></tr>
   <tr><td><code>/paper2arch ./my-paper</code></td><td>구조도. 지금 쓰는 언어로</td></tr>
   <tr><td><code>/paper2arch ./my-paper en</code></td><td>구조도. 영어로</td></tr>
   <tr><td><code>/paper2arch ./my-paper ko 2</code></td><td>구조도. 한국어로, Figure 2를 바탕으로</td></tr>
   <tr><td><code>/paper2arch ./my-paper https://github.com/…</code></td><td>구조도. 논문에 없는 값은 이 코드에서</td></tr>
   <tr><td><code>/paper2ko ./my-paper</code></td><td>논문 전체 번역</td></tr>
   <tr><td><code>/paper2ko ./my-paper 3.1-3.4</code></td><td>3.1절부터 3.4절까지만 번역</td></tr>
+  <tr><td><code>/paper2ppt ./my-paper 10</code></td><td>10분 발표용 PowerPoint. 숫자를 빼면 15분</td></tr>
 </table>
 
-구조도는 그 폴더의 `figures/`에, 번역본은 `translation.html`과 `translation_<논문>.pdf`로 생깁니다.
+구조도는 그 폴더의 `figures/`에, 번역본은 `translation.html`과 `translation_<논문>.pdf`로, 발표 덱은 `slides/<논문>.pptx`로 생깁니다.
 
 결과물은 내 컴퓨터에만 저장됩니다. 다만 스킬이 읽은 논문 내용은 쓰고 있는 AI 회사(Claude Code면 Anthropic)로 보내지니, 심사 중이거나 공개되지 않은 원고는 넣지 마세요.
 
@@ -177,18 +203,26 @@ claude plugin update paper2ko@paper2me
   <tr><td>paper2ko</td><td><b>5분</b><br>출력 3.6만 · 입력 219만</td><td><b>9분</b><br>출력 6.2만 · 입력 438만</td></tr>
 </table>
 
+<table>
+  <tr><th width="240">스킬</th><th width="380">논문</th><th width="380">시간과 토큰</th></tr>
+  <tr><td>paper2ppt</td><td>Deformable DETR (16쪽), 15분 발표</td><td><b>17분</b><br>출력 9.0만 · 입력 602만</td></tr>
+  <tr><td>paper2ppt</td><td>WOD-E2E (15쪽, 데이터셋 논문), 15분 발표</td><td><b>19분</b><br>출력 10.0만 · 입력 776만</td></tr>
+  <tr><td>paper2me (셋을 한 번에)</td><td>WoTE (11쪽), 12분 발표</td><td><b>29분</b><br>출력 19.3만 · 입력 1,627만</td></tr>
+</table>
+
 - 구독 요금제에서는 그만큼 사용 한도에서 빠지고, 사용 크레딧을 켜 두었다면 한도를 넘긴 만큼 돈이 듭니다. 실제로 쓴 양은 끝난 뒤 `/usage`로 볼 수 있습니다.
 - 입력 토큰은 대부분 캐시 읽기이고, 모델과 논문에 따라 꽤 달라집니다. paper2ko의 시간에는 토큰을 쓰지 않는 PDF 추출이 빠져 있습니다.
 
 ## Claude Code가 아닌 도구에서
 
-두 스킬은 여러 AI 도구가 함께 쓰는 [Agent Skills](https://agentskills.io) 형식이라 Codex나 GitHub Copilot 등도 읽을 수 있습니다. `plugins/paper2arch/skills/paper2arch` 폴더(번역은 `plugins/paper2ko/skills/paper2ko`)를 통째로 프로젝트의 `.agents/skills/` 아래에 복사해 써 보세요. 다만 **지금까지 시험한 것은 Claude Code뿐입니다.**
+이 스킬들은 여러 AI 도구가 함께 쓰는 [Agent Skills](https://agentskills.io) 형식이라 Codex나 GitHub Copilot 등도 읽을 수 있습니다. `plugins/paper2arch/skills/paper2arch` 폴더(번역은 `plugins/paper2ko/skills/paper2ko`, 발표 덱은 `plugins/paper2ppt/skills/paper2ppt`)를 통째로 프로젝트의 `.agents/skills/` 아래에 복사해 써 보세요. 다만 **지금까지 시험한 것은 Claude Code뿐입니다.**
 
 ## 라이선스
 
 - **코드:** [MIT](LICENSE)
 - **예시 속 논문 내용:** 각 논문의 라이선스를 따릅니다. 원작과 바꾼 점은 [demo/NOTICE](demo/NOTICE)에 적었습니다.
-- **만든 결과물:** 혼자 읽는 용도로 쓰세요. 남에게 보내거나 올릴 때(연구실·스터디 포함)는 그 논문의 라이선스를 먼저 확인하세요. 구조도에는 논문의 Figure를 바탕으로 한 그림, 식, 사진이, 번역본에는 본문 전체가 들어 있습니다. 사진은 논문과 권리자가 다를 수 있으니 따로 확인하세요.
+- **구조도와 번역본:** 혼자 읽는 용도로 쓰세요. 남에게 보내거나 올릴 때(연구실·스터디 포함)는 그 논문의 라이선스를 먼저 확인하세요. 구조도에는 논문의 Figure를 바탕으로 한 그림, 식, 사진이, 번역본에는 본문 전체가 들어 있습니다. 사진은 논문과 권리자가 다를 수 있으니 따로 확인하세요.
+- **발표 덱:** 발표할 때 쓰라고 만든 것입니다. 논문의 그림과 사진이 들어 있으니 출처를 밝히고, 파일을 나눠 주거나 인터넷에 올릴 때는 역시 라이선스를 먼저 확인하세요.
 
 <details>
 <summary><b>논문 라이선스별로 결과물을 나눠도 되는지 보기</b></summary>

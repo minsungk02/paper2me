@@ -10,7 +10,7 @@ claude --plugin-dir ./plugins/paper2arch
 ```bash
 bash tests/smoke.sh
 ```
-`result OK`가 나와야 한다. 플러그인 형식, 예시 시트 빌드, 잘못된 시트를 점검이 잡는지, 개인 경로·이메일이 섞이지 않았는지 본다. Windows에서는 Git Bash로 돌린다.
+`result OK`가 나와야 한다(uv 필요, LibreOffice가 있으면 덱의 화면까지). 플러그인 형식, 예시 시트와 덱 빌드, 잘못된 시트와 덱을 점검이 잡는지, 개인 경로·이메일이 섞이지 않았는지 본다. Windows에서는 Git Bash로 돌린다.
 
 올리면 GitHub Actions의 `check`가 같은 검사를 Windows(Chrome · Edge)와 Ubuntu에서 돌리고 스크린샷을 남긴다. macOS는 GitHub에서 돌리지 않으니 올리기 전에 Mac에서 직접 돌린다. 글꼴이 달라 한 OS에서만 글이 상자를 넘을 수 있으니, 모양을 고쳤으면 스크린샷도 본다.
 MinerU 버전이나 `extract.py`, 설치 명령을 고쳤으면 `mineru`도 돌린다(처음 설치부터 추출까지. Actions에서 직접 누르거나 `mineru-test` 브랜치에 올린다).
@@ -24,6 +24,16 @@ MinerU 버전이나 `extract.py`, 설치 명령을 고쳤으면 `mineru`도 돌�
    ```bash
    python3 plugins/paper2arch/skills/paper2arch/scripts/build.py <fig.js> -o /tmp/a.html --check --shot /tmp/a.png
    ```
+
+## 발표 덱(`paper2ppt`)을 고칠 때
+1. 색과 배치는 `scripts/paper2ppt/template.py`의 `style()` 한 곳에 있다. 양식 파일(.pptx)은 두지 않는다. `.pptx`는 `.gitignore`가 막는다.
+2. 부품을 더하면 `reference/api.md`에도 적는다. 기존 부품의 기본값을 바꾸면 사용자가 만들어 둔 `deck.py`의 그림이 달라진다.
+3. 예시를 다시 만들고, 화면이 바뀌었으면 `examples/DETR/slides.png`와 `demo/detr.deck.png`를 새 `sheet.png`로 바꾼다. 이 그림이 스킬의 품질 기준이다.
+   ```bash
+   cp -r plugins/paper2ppt/skills/paper2ppt/examples/DETR /tmp/DETR
+   uv run plugins/paper2ppt/skills/paper2ppt/scripts/ppt.py build /tmp/DETR/deck.py --shot /tmp/DETR/shots
+   ```
+4. LibreOffice의 화면은 PowerPoint와 조금 다르다. 올리기 전에 PowerPoint에서 복구 창 없이 열리는지, 수식과 차트와 클릭이 되는지 직접 본다.
 
 ## 예시 논문을 넣을 때
 CC BY 또는 CC0 논문만 넣는다. arXiv 초록 쪽의 "view license"에서 확인하고, [demo/NOTICE](demo/NOTICE)에 원작·라이선스·바꾼 점을 적는다.

@@ -6,6 +6,7 @@ DETR (detr.*, img/banner.png)
   "End-to-End Object Detection with Transformers", 2020. https://arxiv.org/abs/2005.12872
   License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
   Changes: figures redrawn, tensor shapes, block internals and explanations added.
+  detr.deck.png shows slides made from the paper: Figure 2 redrawn, part of Table 1 as a chart, made-up numbers in the matching example.
   img/banner.png shows part of the paper's original Figure 2, without the seagull photo in that figure.
   Photos (inside the sheets and img/banner.png): cropped from Figure 5 of the paper. For the base picture the paper gives only this address, which itself says "public-domain-photo":
   https://www.piqsels.com/en/public-domain-photo-jzlwu

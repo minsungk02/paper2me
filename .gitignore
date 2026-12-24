@@ -10,4 +10,8 @@ figures/
 !tests/ko-sample/translation.md
 !tests/ko-sample/extracted/
 tests/ko-sample/extracted/index.json
+slides/
+*.pptx
+.paper2ppt.json
 plugins/*/skills/*/examples/*.html
+plugins/*/skills/*/examples/*/eq/

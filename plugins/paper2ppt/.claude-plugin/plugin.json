@@ -1,0 +1,10 @@
+{
+  "name": "paper2ppt",
+  "version": "1.0.0",
+  "description": "논문 PDF → 고칠 수 있는 발표용 PowerPoint 초안: 다시 그린 그림, 수식, 그래프, 클릭 순서, 발표자 노트 (한국어 덱)",
+  "author": { "name": "minsungk02" },
+  "homepage": "https://github.com/minsungk02/paper2me",
+  "repository": "https://github.com/minsungk02/paper2me",
+  "license": "MIT",
+  "keywords": ["paper", "powerpoint", "slides", "presentation", "korean"]
+}
