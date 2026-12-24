@@ -1,0 +1,10 @@
+The MIT license of this plugin does not cover the content of the paper below.
+
+DETR (skills/paper2ppt/examples/DETR)
+  Nicolas Carion, Francisco Massa, Gabriel Synnaeve, Nicolas Usunier, Alexander Kirillov, Sergey Zagoruyko.
+  "End-to-End Object Detection with Transformers", 2020. https://arxiv.org/abs/2005.12872 (v3)
+  License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  Changes: Figure 2 redrawn, results of Tables 1 and 2 replotted, explanations in Korean added.
+  img/fig4.png: Figure 4. img/fig5.jpg: Figure 5.
+  img/giraffe.jpg: one tile of Figure 5 with the predicted box and label removed.
+  The paper credits the giraffe picture to https://www.piqsels.com/en/public-domain-photo-jzlwu (public domain).

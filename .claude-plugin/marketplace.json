@@ -12,6 +12,16 @@
       "name": "paper2ko",
       "source": "./plugins/paper2ko",
       "description": "영어 논문 PDF 전체를 한국어로 번역 → 그림·수식·표가 든 HTML(필기 도구 포함)과 PDF (한국어 전용)"
+    },
+    {
+      "name": "paper2ppt",
+      "source": "./plugins/paper2ppt",
+      "description": "논문 PDF → 고칠 수 있는 발표용 PowerPoint 초안: 다시 그린 그림, 수식, 그래프, 클릭 순서, 발표자 노트 (한국어 덱)"
+    },
+    {
+      "name": "paper2me",
+      "source": "./plugins/paper2me",
+      "description": "논문 PDF 하나 → 한국어 번역본 + 구조도 + 발표 PPT 초안을 한 번에 (세 스킬을 이어서 실행)"
     }
   ]
 }
