@@ -28,7 +28,7 @@ MinerU 버전이나 `extract.py`, 설치 명령을 고쳤으면 `mineru`도 돌�
 ## 발표 덱(`paper2ppt`)을 고칠 때
 1. 색과 배치는 `scripts/paper2ppt/template.py`의 `style()` 한 곳에 있다. 양식 파일(.pptx)은 두지 않는다. `.pptx`는 `.gitignore`가 막는다.
 2. 부품을 더하면 `reference/api.md`에도 적는다. 기존 부품의 기본값을 바꾸면 사용자가 만들어 둔 `deck.py`의 그림이 달라진다.
-3. 예시를 다시 만들고, 화면이 바뀌었으면 `examples/DETR/slides.png`와 `demo/detr.deck.png`를 새 `sheet.png`로 바꾼다. 이 그림이 스킬의 품질 기준이다.
+3. 예시를 다시 만들고, 화면이 바뀌었으면 `examples/DETR/slides.png`를 새 `sheet.png`로 바꾼다. 이 그림이 스킬의 품질 기준이다. `demo/detr.deck.png`는 표지와 4, 6, 7, 8, 11쪽의 `p<쪽>.png`를 2열로 이어 붙인 그림이다.
    ```bash
    cp -r plugins/paper2ppt/skills/paper2ppt/examples/DETR /tmp/DETR
    uv run plugins/paper2ppt/skills/paper2ppt/scripts/ppt.py build /tmp/DETR/deck.py --shot /tmp/DETR/shots

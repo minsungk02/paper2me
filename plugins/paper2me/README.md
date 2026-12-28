@@ -1,6 +1,6 @@
 # paper2me
 
-논문 PDF 하나를 넣으면 **번역본, 구조도, 발표 PPT 초안**을 한 번에 만드는 Claude Code 스킬입니다. [paper2ko](../paper2ko/README.md), [paper2arch](../paper2arch/README.ko.md), [paper2ppt](../paper2ppt/README.md)를 순서대로 돌리고, 앞에서 만든 것을 뒤에서 다시 씁니다.
+논문 PDF 하나를 넣으면 **번역본, 구조도, 발표 PPT 초안**을 한 번에 만드는 Claude Code 스킬입니다. [paper2ko](../paper2ko/README.md), [paper2arch](../paper2arch/README.ko.md), [paper2ppt](../paper2ppt/README.md)를 이어서 돌리고, 앞에서 만든 것을 뒤에서 다시 씁니다.
 
 ```
 논문 PDF ─┬─ paper2ko   → translation.html, translation_<논문>.pdf
@@ -38,7 +38,7 @@
 
 ## 알아 둘 점
 
-- 처음부터 끝까지 30분쯤 걸립니다. 논문별로 잰 시간과 토큰은 [여기](../../README.md#시간과-토큰)에 있습니다.
+- 처음부터 끝까지 30분쯤 걸립니다. 처음 한 번은 프로그램과 모델을 내려받는 시간이 더 듭니다. 논문별로 잰 시간과 토큰은 [여기](../../README.md#시간과-토큰)에 있습니다.
 - 도중에 Claude Code가 명령을 실행해도 되는지 물으면 답할 때까지 멈춥니다. 처음 몇 분은 화면을 보고 있는 편이 좋습니다.
 - 서베이처럼 제안한 모델이 없는 논문은 구조도를 건너뛰고 번역본과 덱만 만듭니다.
 - 덱은 **초안**입니다. 발표하기 전에 그림과 숫자를 원문과 함께 확인하세요.

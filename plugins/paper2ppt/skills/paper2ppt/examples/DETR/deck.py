@@ -160,7 +160,7 @@ s.notes('''(50초) 정말 겹친 박스를 내지 않는지 확인한 실험입�
 
 s = D.slide('Generalization to Unseen Numbers of Instances')
 f = s.figure('img/fig5.jpg', alt='기린 24마리와 DETR이 예측한 박스'); s.caption('기린 24마리를 붙여 만든 이미지와 DETR의 예측 (Figure 5)', 'left')
-t = s.text([(0, '실험'), (1, '학습 이미지에는 13마리까지'), (1, '24마리를 붙인 이미지로 시험'), (0, '<b>24마리를 모두 찾음</b>'), (1, '한 class만 맡는 query는 없음')])
+t = s.text([(0, '실험'), (1, '학습 이미지에는 13마리까지'), (1, '24마리를 붙인 이미지로 시험'), (0, '<b>24마리를 모두 찾음</b>'), (1, '강한 class 치우침은 없음')])
 s.clicks(t.p(3, 4))
 s.notes('''(30초) 학습 데이터에는 기린이 13마리보다 많이 나오는 이미지가 없습니다. 그래서 24마리를 붙인 이미지를 만들어 시험했습니다.
 (클릭) 24마리를 모두 찾았습니다. 한 class에 강하게 치우친 query는 없다는 것을 보여 줍니다.
@@ -170,7 +170,7 @@ s.notes('''(30초) 학습 데이터에는 기린이 13마리보다 많이 나오
 D.divider('Conclusion', ['Summary', 'Limitations', '더 확인할 점'])
 
 s = D.slide('Conclusion')
-t = s.text([(0, 'Summary'), (1, 'NMS 없이도 <b>Faster R-CNN과 전체 AP가 같음</b> <g>(COCO, 둘 다 42.0)</g>'), (1, '<b>큰 물체의 AP가 7.7 높음</b> <g>(COCO, 53.4 → 61.1)</g>'),
+t = s.text([(0, 'Summary'), (1, 'NMS 없이도 <b>Faster R-CNN-FPN+와 전체 AP가 같음</b> <g>(COCO, 둘 다 42.0)</g>'), (1, '<b>큰 물체의 AP가 7.7 높음</b> <g>(COCO, 53.4 → 61.1)</g>'),
             (0, 'Limitations'), (1, '<r>작은 물체의 AP가 6.1 낮음</r> <g>(COCO, 26.6 → 20.5)</g>'), (1, '<r>학습 기간이 매우 김</r> <g>(500 epoch)</g>'), (1, '<r>물체를 100개까지만 예측</r> <g>(object query가 100개)</g>'),
             (0, '더 확인할 점'), (1, '학습 기간을 똑같이 맞춰도 전체 AP가 같은지'), (1, '특징 지도를 더 키우면 작은 물체의 AP도 따라잡는지')], 'full', gap=26)
 s.clicks(t.p(3, 6), t.p(7, 9))
