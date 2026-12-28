@@ -25,10 +25,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.9'
-      - name: Korean font
+      - run: pip install -q uv
+      - name: Korean font, LibreOffice
         if: runner.os == 'Linux'
         timeout-minutes: 5   # 가끔 내려받기가 멈춘다
-        run: sudo apt-get update -q && sudo apt-get install -yq fonts-noto-cjk
+        run: sudo apt-get update -q && sudo apt-get install -yq fonts-noto-cjk libreoffice-impress poppler-utils   # 뒤의 둘은 덱의 화면
       - name: smoke test
         shell: bash
         env:
@@ -61,4 +62,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: npm install -g @anthropic-ai/claude-code
-      - run: for d in . plugins/paper2arch plugins/paper2ko; do claude plugin validate --strict "$d"; done
+      - run: for d in . plugins/*/; do claude plugin validate --strict "$d"; done
