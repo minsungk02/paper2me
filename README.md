@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="demo/img/banner.png" width="100%" alt="paper2me: 논문을 더 읽기 쉽게. 논문 속 Figure가 텐서 shape와 식이 채워진 구조도로 바뀌는 그림">
+  <img src="demo/img/banner.png" width="100%" alt="paper2me: 논문 PDF 하나로 한국어 번역본, 구조도, 발표 PPT까지">
 </p>
 
 <p align="center">
@@ -17,28 +17,31 @@
   <a href="plugins/paper2arch/README.md">English guide</a>
 </p>
 
-논문을 더 읽기 쉽게 만드는 [Claude Code](https://claude.com/claude-code) 스킬 모음입니다. 필요한 것만 골라 설치할 수 있습니다.
+논문 PDF 하나를 넣으면 **한국어 번역본, 구조도, 발표 PPT 초안**을 만들어 주는 [Claude Code](https://claude.com/claude-code) 스킬 모음입니다. 한 번에 다 만들 수도 있고, 필요한 것만 골라 쓸 수도 있습니다.
 
 <table>
   <tr><th width="200">스킬</th><th width="560">하는 일</th><th width="240">결과 언어</th></tr>
-  <tr><td><a href="plugins/paper2arch/README.ko.md"><b>paper2arch</b></a></td><td>논문 PDF → 구조도 한 장 + 모든 식 카드</td><td>한국어 · 영어</td></tr>
-  <tr><td><a href="plugins/paper2ko/README.md"><b>paper2ko</b></a></td><td>논문 PDF → 전체 한국어 번역본 (HTML + PDF)</td><td>한국어</td></tr>
-  <tr><td><a href="plugins/paper2ppt/README.md"><b>paper2ppt</b></a></td><td>논문 PDF → 고칠 수 있는 발표용 PowerPoint 초안</td><td>한국어</td></tr>
-  <tr><td><a href="plugins/paper2me/README.md"><b>paper2me</b></a></td><td>위의 셋을 한 번에. 앞에서 만든 것을 뒤에서 다시 씀</td><td>한국어</td></tr>
+  <tr><td><a href="plugins/paper2me/README.md"><b>paper2me</b></a></td><td>아래 셋을 한 번에. 앞에서 만든 것을 뒤에서 다시 씀</td><td>한국어</td></tr>
+  <tr><td><a href="plugins/paper2ko/README.md"><b>paper2ko</b></a></td><td>논문 전체 한국어 번역본 (HTML + PDF)</td><td>한국어</td></tr>
+  <tr><td><a href="plugins/paper2arch/README.ko.md"><b>paper2arch</b></a></td><td>텐서 크기까지 채운 구조도 한 장 + 모든 식 카드</td><td>한국어 · 영어</td></tr>
+  <tr><td><a href="plugins/paper2ppt/README.md"><b>paper2ppt</b></a></td><td>PowerPoint에서 바로 고칠 수 있는 발표 초안</td><td>한국어</td></tr>
 </table>
 
-> **English** — Claude Code skills that make research papers easier to read. `paper2arch` turns a paper PDF into a one-page architecture diagram with tensor shapes and every equation, in English or Korean. `paper2ko` translates a whole paper into Korean, as HTML and PDF. `paper2ppt` drafts an editable PowerPoint talk in Korean, and `paper2me` runs all three. [Read the English guide →](plugins/paper2arch/README.md)
+> **English** — Claude Code skills that make research papers easier to read. `paper2arch` turns a paper PDF into a one-page architecture diagram with tensor shapes and every equation, in English or Korean. The other three write in Korean: `paper2ko` translates the whole paper (HTML and PDF), `paper2ppt` drafts an editable PowerPoint talk, and `paper2me` runs all three. [Read the English guide →](plugins/paper2arch/README.md)
 
 ## 이렇게 동작해요
 
-![논문 PDF 한 편이 paper2arch를 거쳐 구조도와 식 카드로, paper2ko를 거쳐 한국어 번역본으로 바뀌는 과정](demo/img/pipeline.gif)
+![논문 PDF 한 편에 /paper2me를 입력하면 한국어 번역본과 구조도가 만들어지고, 이어서 발표 PPT가 만들어지는 과정](demo/img/pipeline.gif)
 
-<sub>예시 논문: [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (Jiang et al., 2024, CC BY 4.0). 그림은 다시 그리고 본문은 번역했습니다. 자세한 출처는 [demo/NOTICE](demo/NOTICE)에 있습니다.</sub>
+<sub>예시 논문: [DETR](https://arxiv.org/abs/2005.12872) (Carion et al., 2020, CC0). 구조도와 발표 자료는 다시 그리고 본문은 번역했습니다. 자세한 출처는 [demo/NOTICE](demo/NOTICE)에 있습니다.</sub>
 
-실제로는 논문 한 편에 5~20분이 걸립니다([시간과 토큰](#시간과-토큰)). 자동 점검에서 고칠 곳이 나오면 앞 단계로 돌아가 고칩니다.
+번역본과 구조도를 동시에 만들고, 발표 PPT는 구조도의 블록 이름, 텐서 크기, 색, 사진을 이어받아 만듭니다. 그림은 빨리 감은 것이고, 실제로는 스킬 하나에 5~20분, 셋을 한 번에 하면 30분쯤 걸립니다([시간과 토큰](#시간과-토큰)).
+
+만든 뒤에는 자동 점검을 하고, 고칠 곳이 나오면 앞 단계로 돌아가 고칩니다.
 
 - **paper2arch**는 식이 제대로 그려졌는지, 번호가 서로 맞는지, 그림 밖으로 나간 것이 없는지를 봅니다.
 - **paper2ko**는 절, 식, 그림, 표, 인용 번호, 숫자 가운데 빠진 것이 없는지를 봅니다.
+- **paper2ppt**는 글이 상자를 넘거나 겹치지 않는지, 글자가 너무 작지 않은지, 장마다 누르는 횟수가 많지 않은지를 봅니다.
 
 이 점검은 프로그램이 하는 것이라 뜻이 맞는지는 보지 못합니다. 그래서 마지막에 **결과물을 만들지 않은 AI가 논문 원문과 한 번 더 대조하고**, 틀린 곳을 고친 뒤 무엇을 고쳤는지 쪽 번호와 함께 알려 줍니다. 그래도 놓치는 것이 있을 수 있으니 중요한 식과 숫자, 문장은 원문과 함께 보세요.
 
@@ -70,22 +73,17 @@
 
 </details>
 
-### 구조도: 다른 분야
+### 발표 PPT: 같은 논문으로
 
-<table>
-  <tr>
-    <th width="50%">Mixtral 8x7B · 대형 언어 모델</th>
-    <th width="50%">WoTE · 자율주행</th>
-  </tr>
-  <tr>
-    <td valign="top"><a href="demo/mixtral.ko.png"><img src="demo/mixtral.ko.png" alt="Mixtral 8x7B 구조도"></a></td>
-    <td valign="top"><a href="demo/wote.ko.png"><img src="demo/wote.ko.png" alt="WoTE 구조도"></a></td>
-  </tr>
-</table>
+```
+/paper2ppt ./detr 15
+```
 
-<sub>원작: [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (Jiang et al., 2024), [WoTE](https://arxiv.org/abs/2504.01941) (Li et al., 2025). 둘 다 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)이고, 그림을 다시 그리고 설명을 더했습니다. WoTE 논문 속 주행 사진은 권리자가 다를 수 있어 여기서는 그림으로 바꿨습니다. 직접 만들면 논문에 실린 사진이 들어갑니다.</sub>
+[![DETR 발표 덱](demo/detr.deck.png)](demo/detr.deck.png)
 
-그림을 누르면 크게 볼 수 있고, 실제 결과는 식 카드까지 이어지는 HTML 파일 하나입니다. 세 예시 모두 스킬로 만든 뒤 원문과 대조해 손본 것입니다.
+구조도는 도형, 수식은 PowerPoint 수식, 그래프는 PowerPoint 차트라 받은 뒤에 바로 고칠 수 있습니다. 이미지로 남는 것은 사진과 논문의 결과 그림뿐입니다. 클릭 순서와 발표자 노트(대본, 예상 질문, 논문 쪽 번호)도 들어 있습니다. [18장 모두 보기](plugins/paper2ppt/skills/paper2ppt/examples/DETR/slides.png)
+
+발표에 그대로 쓰는 완성본이 아니라 **초안**입니다. 이 예시도 만든 뒤 화면을 보며 몇 곳을 다듬었습니다.
 
 ### 전체 번역: Mixtral 8x7B
 
@@ -105,19 +103,26 @@
 
 이 예시도 번역한 뒤 원문과 대조해 표현과 그림 몇 곳을 손본 것입니다.
 
-### 발표 자료: DETR
+### 구조도: 다른 분야
 
-```
-/paper2ppt ./detr 15
-```
+<table>
+  <tr>
+    <th width="50%">Mixtral 8x7B · 대형 언어 모델</th>
+    <th width="50%">WoTE · 자율주행</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="demo/mixtral.ko.png"><img src="demo/mixtral.ko.png" alt="Mixtral 8x7B 구조도"></a></td>
+    <td valign="top"><a href="demo/wote.ko.png"><img src="demo/wote.ko.png" alt="WoTE 구조도"></a></td>
+  </tr>
+</table>
 
-[![DETR 발표 덱](demo/detr.deck.png)](demo/detr.deck.png)
+<sub>원작: [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (Jiang et al., 2024), [WoTE](https://arxiv.org/abs/2504.01941) (Li et al., 2025). 둘 다 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)이고, 그림을 다시 그리고 설명을 더했습니다. WoTE 논문 속 주행 사진은 권리자가 다를 수 있어 여기서는 그림으로 바꿨습니다. 직접 만들면 논문에 실린 사진이 들어갑니다.</sub>
 
-그림, 수식, 그래프가 모두 PowerPoint에서 고칠 수 있는 도형입니다. 클릭 순서와 발표자 노트까지 들어 있습니다. [18장 모두 보기](plugins/paper2ppt/skills/paper2ppt/examples/DETR/slides.png)
+그림을 누르면 크게 볼 수 있고, 실제 결과는 식 카드까지 이어지는 HTML 파일 하나입니다. 구조도 예시는 모두 스킬로 만든 뒤 원문과 대조해 손본 것입니다.
 
 ## 설치
 
-미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. Claude Code 안에서 한 줄씩 입력합니다. 첫 줄은 한 번만 하면 됩니다. 둘째 줄이면 네 스킬이 모두 설치됩니다.
+미리 있어야 하는 것은 [Claude Code](https://claude.com/claude-code)와 [Git](https://git-scm.com/downloads)뿐입니다. Claude Code 안에서 한 줄씩 입력하면 네 스킬이 모두 설치됩니다.
 
 ```
 /plugin marketplace add minsungk02/paper2me
@@ -125,6 +130,8 @@
 ```
 /plugin install paper2me@paper2me
 ```
+
+`/plugin`이 없는 데스크톱 앱에서는 터미널에 `claude plugin marketplace add minsungk02/paper2me`와 `claude plugin install paper2me@paper2me`를 입력한 뒤 새 대화를 여세요.
 
 필요한 것만 쓰려면 둘째 줄 대신 아래에서 골라 설치하세요.
 
@@ -153,14 +160,23 @@
   <tr><td>Mac (M1 이후)</td><td>✅</td><td>✅ macOS 14 이상</td></tr>
   <tr><td>Windows 10 · 11 (Intel · AMD)</td><td>✅</td><td>✅</td></tr>
   <tr><td>Linux (Ubuntu · Debian 등)</td><td>✅</td><td>✅</td></tr>
-  <tr><td>Intel Mac, Windows ARM</td><td>시험하지 않음</td><td>❌ MinerU가 지원하지 않음</td></tr>
+  <tr><td>Intel Mac, Windows ARM</td><td>시험하지 않음</td><td>❌ 번역에 쓰는 MinerU가 지원하지 않음. paper2me는 <code>번역 빼고</code>를 붙이면 되지만 시험하지 않음</td></tr>
 </table>
 
-Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 GitHub의 컴퓨터로 자동 검사만 했고, 개인 PC에서 끝까지 써 보지는 못했습니다. 안 되는 곳이 있으면 [Issues](https://github.com/minsungk02/paper2me/issues)에 알려 주세요.
+Mac에서는 논문을 넣어 끝까지 써 봤습니다. Windows와 Linux는 GitHub의 컴퓨터로 자동 검사만 했고, 개인 PC에서 끝까지 써 보지는 못했습니다. Windows에서 LibreOffice로 발표 자료의 화면을 확인하는 단계는 자동 검사에도 들어 있지 않습니다. 안 되는 곳이 있으면 [Issues](https://github.com/minsungk02/paper2me/issues)에 알려 주세요.
 
 ### 업데이트
 
-이미 쓰고 있다면 터미널에서 설치한 스킬만 업데이트하고 Claude Code를 다시 시작하세요. 만들어 둔 결과물은 그대로 있습니다.
+이미 쓰고 있다면 터미널에 차례로 입력하고 Claude Code를 다시 시작하세요. 새로 나온 paper2ppt와 paper2me까지 함께 설치되고, 만들어 둔 결과물은 그대로 있습니다.
+
+```
+claude plugin marketplace update paper2me
+```
+```
+claude plugin install paper2me@paper2me
+```
+
+전에 설치한 스킬을 새 버전으로 올리는 명령은 따로 있습니다. 설치한 것만 입력하세요.
 
 ```
 claude plugin update paper2arch@paper2me
@@ -169,13 +185,11 @@ claude plugin update paper2arch@paper2me
 claude plugin update paper2ko@paper2me
 ```
 
-새로 나온 paper2ppt와 paper2me는 업데이트로 생기지 않으니 위의 설치 줄로 넣으세요.
-
 앞으로 저절로 받으려면 Claude Code에서 `/plugin`을 열고 **Marketplaces** 탭에서 `paper2me`의 자동 업데이트를 켜세요.
 
 ## 사용
 
-논문마다 폴더를 하나씩 만들어 PDF를 넣고, 그 폴더를 넘깁니다.
+논문마다 폴더를 하나씩 만들어 PDF를 넣고, 그 폴더를 넘깁니다. 도중에 Claude Code가 명령을 실행해도 되는지 물으면 답할 때까지 멈춰 있으니, 처음 몇 분은 화면을 보고 있는 편이 좋습니다.
 
 <table>
   <tr><th width="500">입력</th><th width="500">결과</th></tr>
@@ -189,7 +203,7 @@ claude plugin update paper2ko@paper2me
   <tr><td><code>/paper2ppt ./my-paper 10</code></td><td>10분 발표용 PowerPoint. 숫자를 빼면 15분</td></tr>
 </table>
 
-구조도는 그 폴더의 `figures/`에, 번역본은 `translation.html`과 `translation_<논문>.pdf`로, 발표 덱은 `slides/<논문>.pptx`로 생깁니다.
+구조도는 그 폴더의 `figures/`에, 번역본은 `translation.html`과 `translation_<논문>.pdf`로, 발표 덱은 `slides/<논문>.pptx`로 생깁니다. 덱을 고치고 싶으면 "6쪽 그림에서 encoder를 더 크게"처럼 말하세요. 그곳만 바꿉니다.
 
 결과물은 내 컴퓨터에만 저장됩니다. 다만 스킬이 읽은 논문 내용은 쓰고 있는 AI 회사(Claude Code면 Anthropic)로 보내지니, 심사 중이거나 공개되지 않은 원고는 넣지 마세요.
 
@@ -221,7 +235,7 @@ claude plugin update paper2ko@paper2me
 ## 라이선스
 
 - **코드:** [MIT](LICENSE)
-- **예시 속 논문 내용:** 각 논문의 라이선스를 따릅니다. 원작과 바꾼 점은 [demo/NOTICE](demo/NOTICE)에 적었습니다.
+- **예시 속 논문 내용:** 각 논문의 라이선스를 따릅니다. 원작과 바꾼 점은 [demo/NOTICE](demo/NOTICE)와 [paper2ppt의 NOTICE](plugins/paper2ppt/NOTICE)에 적었습니다.
 - **구조도와 번역본:** 혼자 읽는 용도로 쓰세요. 남에게 보내거나 올릴 때(연구실·스터디 포함)는 그 논문의 라이선스를 먼저 확인하세요. 구조도에는 논문의 Figure를 바탕으로 한 그림, 식, 사진이, 번역본에는 본문 전체가 들어 있습니다. 사진은 논문과 권리자가 다를 수 있으니 따로 확인하세요.
 - **발표 덱:** 발표할 때 쓰라고 만든 것입니다. 논문의 그림과 사진이 들어 있으니 출처를 밝히고, 파일을 나눠 주거나 인터넷에 올릴 때는 역시 라이선스를 먼저 확인하세요.
 

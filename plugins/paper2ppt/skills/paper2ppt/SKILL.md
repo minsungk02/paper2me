@@ -38,7 +38,7 @@ Claude Code가 아닌 도구에서 읽고 있다면: `${CLAUDE_SKILL_DIR}`는 �
    | poppler | `brew install poppler` | `winget install --id=oschwartz10612.Poppler -e --source winget --accept-source-agreements --accept-package-agreements` | `sudo apt install poppler-utils` |
    | LibreOffice | `brew install --cask libreoffice` | `winget install --id=TheDocumentFoundation.LibreOffice -e --source winget --accept-source-agreements --accept-package-agreements` | `sudo apt install libreoffice-impress fonts-noto-cjk` |
 
-   - `sudo`나 관리자 암호가 필요한 명령은 사용자에게 직접 실행해 달라고 한다. Mac에 `brew`가 없으면 https://brew.sh 의 설치 명령을 사용자에게 직접 실행해 달라고 한다.
+   - `sudo`나 관리자 암호가 필요한 명령은 사용자에게 직접 실행해 달라고 한다. Mac에 `brew`가 없으면 https://brew.sh 의 설치 명령을 사용자에게 직접 실행해 달라고 하고, 설치 끝에 나온 `Next steps`의 명령까지 실행한 뒤 터미널을 새로 열어 같은 명령을 다시 입력하라고 말하고 멈춘다.
    - Windows에서 설치했으면 **터미널 창까지 모두 닫고 새 창에서** Claude Code를 열어 같은 명령을 다시 입력하라고 말하고 멈춘다.
    - LibreOffice를 설치하지 않겠다고 하면 화면 확인 없이 만들고, 마지막에 그렇게 말한다.
 3. **사용자의 규칙**: `~/.paper2me/ppt-style.md`를 Read로 열어 본다(없으면 넘어간다). 전에 받은 지적을 모은 파일이고, style.md와 다르면 이 파일이 앞선다.

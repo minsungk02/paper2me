@@ -8,3 +8,6 @@ DETR (skills/paper2ppt/examples/DETR)
   img/fig4.png: Figure 4. img/fig5.jpg: Figure 5.
   img/giraffe.jpg: one tile of Figure 5 with the predicted box and label removed.
   The paper credits the giraffe picture to https://www.piqsels.com/en/public-domain-photo-jzlwu (public domain).
+
+skills/paper2ppt/assets/icons
+  Drawn for this repository. MIT license, like the rest of the plugin.
